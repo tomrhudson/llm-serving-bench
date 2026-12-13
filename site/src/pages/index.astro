@@ -24,8 +24,13 @@ const maxRate = Math.max(1, ...measuredDecode.map((row) => row.output_tps));
         <p class="kicker">Independent benchmarks by Tom Hudson</p>
         <h1>DGX Spark<br /><span>serving benchmarks</span></h1>
         <p class="hero-lead">Find what runs on your DGX Spark setup and see how the exact configuration performed under load.</p>
+        <form action="/ask/" class="home-question">
+          <input aria-label="Ask Spark Bench" placeholder="Which model fits one Spark?" maxlength="300" />
+          <button type="submit" class="button button--primary">Ask Spark Bench</button>
+        </form>
+        <p class="home-disclosure">Questions go to Cloudflare Workers AI. Omit private details.</p>
         <div class="actions">
-          <a class="button button--primary button--lg" href="/models/">Browse the model catalog</a>
+          <a class="button button--outline button--lg" href="/models/">Browse the model catalog</a>
           <a class="button button--outline button--lg" href="#workloads">Choose by workload</a>
         </div>
       </div>
@@ -95,3 +100,12 @@ const maxRate = Math.max(1, ...measuredDecode.map((row) => row.output_tps));
   </section>
   <InstallDialog />
 </Layout>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('.home-question')!;
+  form.addEventListener('submit', () => {
+    try {
+      sessionStorage.setItem('spark-bench-question', form.querySelector('input')!.value.trim());
+    } catch { /* Continue to the question form without putting text in a URL. */ }
+  });
+</script>

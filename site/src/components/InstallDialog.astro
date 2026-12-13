@@ -20,15 +20,18 @@
   if (typeof dialog.showModal === 'function') {
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-install-model]')) {
       button.hidden = false;
-      button.addEventListener('click', () => {
-        configuration.textContent = button.dataset.installModel!;
-        prompt.value = button.dataset.installPrompt!;
-        prompt.scrollTop = 0;
-        status.textContent = '';
-        button.focus();
-        dialog.showModal();
-      });
     }
+    document.addEventListener('click', event => {
+      const button = event.target instanceof Element
+        ? event.target.closest<HTMLButtonElement>('[data-install-model]') : null;
+      if (!button) return;
+      configuration.textContent = button.dataset.installModel!;
+      prompt.value = button.dataset.installPrompt!;
+      prompt.scrollTop = 0;
+      status.textContent = '';
+      button.focus();
+      dialog.showModal();
+    });
   }
 
   copy.addEventListener('click', async () => {

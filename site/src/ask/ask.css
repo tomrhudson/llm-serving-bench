@@ -1,0 +1,50 @@
+.ask-mast .wrap, .ask-body { max-width: 68rem; }
+.ask-mast .wrap { padding-block: clamp(1.7rem,4vw,3.3rem); }
+.ask-mast h1 { font-size: clamp(2.4rem,5vw,4rem); }
+.ask-mast .hero-lead { max-width: none; margin-top: .75rem; }
+.ask-mast .switches { margin-top: 1.5rem; }
+.ask-mast .note, .ask-body .note { color: var(--muted); font-size: .86rem; margin-top: .7rem; }
+.ask-mast .question-box { margin-top: .9rem; }
+.question-box input { font-size: 1.08rem; }
+.switches { display: inline-flex; gap: .25rem; padding: .2rem; border-radius: .8rem; background: var(--surface-secondary); }
+.switches button { padding: .52rem .9rem; border: 0; font-weight: 620; background: transparent; color: var(--muted); border-radius: .6rem; cursor: pointer; }
+.switches button[aria-pressed=true] { color: var(--accent-soft-foreground); background: var(--surface); box-shadow: var(--panel-shadow); }
+.advisor { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); margin-top: 1rem; }
+.advisor label { display: grid; gap: .35rem; font-size: .87rem; font-weight: 600; }
+.advisor select { width: 100%; font-size: 1rem; font-weight: 450; }
+.advisor .button { grid-column: 1/-1; justify-self: start; }
+.ask-body { padding-block: 2rem 4rem; }
+.ask-body .answers { outline: none; overflow-wrap: anywhere; }
+.ask-body .card { padding: clamp(1rem,2vw,1.5rem); min-width: 0; }
+.examples h2 { font-size: 1.35rem; margin-bottom: 1.2rem; }
+.examples > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,19rem), 1fr)); gap: .8rem; }
+.examples button { padding: 1rem 1.15rem; display: flex; gap: 1rem; align-items: center; justify-content: space-between; text-align: left;
+  font: inherit; color: var(--foreground); border: 1px solid var(--border); border-radius: 1rem; cursor: pointer; background: var(--surface); }
+.examples button:hover { border-color: var(--accent); background: var(--accent-soft); }
+.examples button span { color: var(--accent); }
+.answers + .examples { margin-top: 2.5rem; }
+.answer-grid { margin-top: 1.2rem; display: grid; gap: 1.15rem; grid-template-columns: repeat(var(--cards), minmax(0,1fr)); }
+@media (max-width: 60rem) { .answers .answer-grid { grid-template-columns: minmax(0,1fr); } }
+.answer-grid > :is(.answer-summary, .answer-chart, .answer-table) { grid-column: 1/-1; }
+.answer-summary { padding-bottom: .4rem; }
+.answer-summary h2 span { color: var(--accent); white-space: nowrap; }
+.answer-summary p { margin-top: .65rem; }
+.chart-top, .chart-legend, .pick-tools { display: flex; gap: .7rem 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.chart-legend { justify-content: start; font-size: .85rem; margin: 1rem 0 .4rem; }
+.chart-legend b { color: var(--series); border-bottom: 3px solid; padding: 0 .2rem; }
+.bar-scroll { overflow-x: auto; }
+.bar-grid { display: grid; grid-template-columns: repeat(var(--groups),1fr); min-width: calc(var(--groups) * 4.4rem); gap: .3rem; text-align: center; font-size: .88rem; }
+.bars { display: flex; height: 9rem; justify-content: center; align-items: end; gap: 5%; margin: .7rem 0 .35rem;
+  background: repeating-linear-gradient(to top, var(--border) 0 1px, transparent 1px 25%); }
+.bar { width: 21%; max-width: 2.4rem; border-radius: .25rem .25rem 0 0; }
+.bar-value { font-variant-numeric: tabular-nums; font-weight: 560; }
+.ask-body table { min-width: 46rem; width: 100%; margin-top: 1rem; font-size: .9rem; }
+.ask-body td:first-child { width: 41%; white-space: normal; }
+.ask-body td label { display: flex; align-items: center; gap: .5rem; text-align: left; }
+.ask-body td input { accent-color: var(--accent); width: 1.1rem; height: 1.1rem; flex-shrink: 0; }
+.ask-body .pick-card { border-top: 3px solid var(--series); display: flex; flex-direction: column; gap: .9rem; }
+.pick-card .kicker { margin: 0; font-size: .8rem; color: var(--series); }
+.pick-card p, .pick-tools { font-size: .9rem; }
+.pick-tools:last-child { margin-top: auto; }
+.ask-body .no-result { align-items: start; gap: 1rem; margin-top: 1rem; }
+.ask-body .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

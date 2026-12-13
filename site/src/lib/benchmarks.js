@@ -156,6 +156,23 @@ export const baselines = catalog.baselines.map((baseline) => {
   };
 }).sort((a, b) => b.date.localeCompare(a.date));
 
+// Send only curated fields needed by the advisor to the browser.
+export function advisorCatalog() {
+  return baselines.map(b => {
+    const { id, label, engine, runtime, sparks, configuredTokens, date, c1, decode,
+      prefill, soak, passkey_status, safetyGate, toolStatus, comparativeTool,
+      recommendation, report, tool_eval: tool } = b;
+    const tc51 = tool && readReport(tool.report).match(/^\| TC-51 \| [A-O] \| (\w+) \|/m)?.[1];
+    return {
+      id, label, engine, runtime, sparks, configuredTokens, date, c1, decode, prefill, soak,
+      passkey_status, safetyGate, toolStatus, comparativeTool, recommendation, tc51,
+      modelId: b.model_id, name: b.model.name, href: reportUrl(report), install: installPrompt(b),
+      restricted: /non.commercial|CC BY-NC|research.only/i.test(readReport(report) + '\n' + recommendation),
+      tool_eval: tool && { score_mean: tool.score_mean, href: reportUrl(tool.report) },
+    };
+  });
+}
+
 export const families = [...models.values()].map((model) => ({
   ...model,
   configs: baselines.filter((baseline) => baseline.model_id === model.id),

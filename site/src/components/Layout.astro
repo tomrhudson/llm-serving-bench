@@ -89,6 +89,7 @@ const previewAlt = 'Spark Bench. DGX Spark serving benchmarks. Independent LLM b
         </a>
         <div class="header-actions">
           <nav aria-label="Primary">
+            <a class="button button--ghost button--sm" href="/ask/" aria-current={Astro.url.pathname === '/ask/' ? 'page' : undefined}>Ask</a>
             <a class="button button--ghost button--sm" href="/models/" aria-current={catalog ? 'page' : undefined}>Model catalog</a>
             <a class="button button--ghost button--sm" href="/summary/" aria-current={Astro.url.pathname === '/summary/' ? 'page' : undefined}>Top 5</a>
             <a class="button button--ghost button--sm" href="/compare/" aria-current={Astro.url.pathname === '/compare/' ? 'page' : undefined}>Compare</a>

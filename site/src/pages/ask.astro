@@ -1,0 +1,11 @@
+---
+import Layout from '../components/Layout.astro';
+import InstallDialog from '../components/InstallDialog.astro';
+import { advisorCatalog } from '../lib/benchmarks.js';
+import Ask from '../ask/Ask.jsx';
+---
+<Layout title="Ask Spark Bench" description="Find DGX Spark configurations using measured decode rates, long-context retrieval and tool evaluations.">
+  <Ask catalog={advisorCatalog()} client:load />
+  <noscript><p class="wrap">Enable JavaScript for live results or <a href="/models/">browse the catalog</a>.</p></noscript>
+  <InstallDialog />
+</Layout>

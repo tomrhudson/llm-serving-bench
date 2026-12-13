@@ -40,6 +40,52 @@ report.
 Where the report supplies launch settings in place of a recipe repository, the
 prompt uses the report and model card.
 
+## Ask Spark Bench
+
+The home form transfers a question to `/ask/` once through session storage.
+The React island on that page submits up to 300 characters to the same-origin
+`POST /api/ask` Pages Function. Cloudflare Workers AI classifies the question.
+Keep sensitive data out of the question. The guided advisor works in the
+browser and sends no questions. Static Astro preview has no function binding
+and exercises the local fallback.
+
+The classifier can select only enumerated filters, a chart and a secondary
+measurement. The browser checks the response, applies explicit constraints,
+and compiles a restricted OpenUI dashboard using IDs from the built catalog.
+All figures, summaries, report links and installation prompts use published
+data. No generated code runs. Install prompts require a separate manual step.
+The site has no access to a private inference endpoint.
+
+The advisor distinguishes configured context from 240K passkey evidence.
+Offered concurrency can include queued requests. Tool ranking requires fully
+graded evaluations. TC-51 failure searches require an explicit `fail` row.
+Commercial screening removes flagged research-only or non-commercial
+configurations. Verify every component's license before deployment.
+
+The function uses the `AI` binding in `../wrangler.toml` for preview and
+production. Only `/api/ask` invokes the function. The edge cache stores an
+enumerated interpretation for one hour under a question digest. A rotating
+visitor digest counts up to six uncached calls per minute per data center.
+These are best-effort limits. Cache eviction and concurrent isolates can
+affect counts. Monitor Workers AI usage separately for billing. Timeouts,
+invalid classifications, unavailable bindings and throttling all leave
+the local filters and guided advisor available.
+
+For a live check, submit an example twice on the same deployment. Confirm
+the first response reports Workers AI and the repeat uses its cache.
+Verify the chart switch, comparison link, report and installation dialog.
+Include a watched site change for deployments of function or binding changes.
+
+### Optional local OpenUI benchmark
+
+Run `npm --prefix site run bench:openui` with `OPENUI_BASE_URL` set to an
+OpenAI-compatible API base including its version path, and `OPENUI_MODEL`
+set to a served model. Optional `OPENUI_API_KEY` requires HTTPS. The command
+sends four synthetic questions, parses restricted statements with the same
+OpenUI library and prints aggregate validity, correctness and request errors.
+It saves no conversations. The site, build and CI never invoke a model for
+this benchmark. Treat it as a small conformance check only.
+
 ## Cloudflare Pages
 
 [Production](https://tomrhudson-ai.com/) also serves from
