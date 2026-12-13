@@ -41,11 +41,11 @@ def summarize(
         # The first token arrives at TTFT, so only the remaining n-1 tokens
         # are generated during the decode window.
         decode_time = result.e2e_seconds - (result.ttft_seconds or 0.0)
-        if result.completion_tokens > 1 and decode_time > 0:
+        if result.ttft_seconds is not None and result.completion_tokens > 1 and decode_time > 0:
             decode_rates.append((result.completion_tokens - 1) / decode_time)
     prompt_tokens = sum(r.prompt_tokens for r in successful)
     completion_tokens = sum(r.completion_tokens for r in successful)
-    checks = [r for r in successful if r.expected is not None]
+    checks = [r for r in results if r.expected is not None]
     return {
         "concurrency": concurrency,
         "requests": len(results),
@@ -58,6 +58,8 @@ def summarize(
         "input_throughput_tps": _round(prompt_tokens / wall_seconds),
         "output_throughput_tps": _round(completion_tokens / wall_seconds),
         "total_prompt_tokens": prompt_tokens,
+        "prompt_tokens_prepared_requests": sum(r.prompt_tokens_source == "prepared" for r in successful),
+        "fixed_length_mismatches": sum(r.fixed_length_mismatch for r in successful),
         "total_completion_tokens": completion_tokens,
         "completion_tokens_estimated_requests": sum(
             1 for r in successful if r.completion_tokens_source == "char_estimate"

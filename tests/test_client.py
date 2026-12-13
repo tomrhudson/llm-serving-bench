@@ -167,6 +167,28 @@ class ClientTests(unittest.TestCase):
                 self.assertEqual(_reasoning_text(delta), expected)
 
 
+    def test_partial_eof_cannot_pass_a_canary(self):
+        client = OpenAIClient("http://example.test/v1", "model")
+        lines = ['data: {"choices":[{"delta":{"content":"703"}}]}']
+        result = _stream_chat(client, lines, expected="703")
+        self.assertIn("stream ended", result.error)
+        self.assertFalse(result.passed)
+        client.tokenize_count = Mock(return_value=1)
+        lines.append('data: {"choices":[{"finish_reason":"stop"}]}')
+        result = _stream_chat(client, lines, expected="703", ignore_eos=True)
+        self.assertTrue(result.passed)
+        self.assertTrue(result.fixed_length_mismatch)
+        self.assertEqual(result.prompt_tokens_source, "missing")
+
+    def test_done_terminates_stream(self):
+        client = OpenAIClient("http://example.test/v1", "model")
+        result = _stream_chat(client, [
+            'data: {"choices":[{"delta":{"content":"hi"}}],"usage":{"completion_tokens":8}}',
+            "data: [DONE]", "data: invalid",
+        ], ignore_eos=True)
+        self.assertFalse(result.fixed_length_mismatch)
+        self.assertIsNone(result.error)
+
     def test_empty_stream_is_a_failure(self) -> None:
         client = OpenAIClient("http://example.test/v1", "model")
         result = _stream_chat(client, ["data: [DONE]"])

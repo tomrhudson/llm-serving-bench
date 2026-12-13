@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -12,6 +13,10 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts import tool_evidence
+
 RESULTS = ROOT / "results"
 CATALOG = RESULTS / "catalog.json"
 PUBLISHED_PROFILE = ROOT / "configs" / "tool-eval-standard-v1.json"
@@ -32,7 +37,7 @@ def load_object(path: Path) -> dict[str, Any]:
 
 
 def _number(value: Any, name: str) -> float:
-    if not isinstance(value, (int, float)) or isinstance(value, bool):
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):
         raise ImportError(f"tool-eval field {name} must be numeric")
     return float(value)
 
@@ -45,55 +50,20 @@ def _safe_text(value: Any, name: str, pattern: str) -> str:
 
 
 def sanitize_tool_result(
-    result: dict[str, Any], profile: dict[str, Any]
+    result: dict[str, Any], profile: dict[str, Any], model: str
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    if result.get("schema_version") != "1":
-        raise ImportError("unsupported tool-eval output schema")
-    metadata = result.get("metadata") or {}
-    observed_commit = str(metadata.get("git_sha") or "").removesuffix("-dirty")
-    commit = str(profile.get("commit") or "")
-    if observed_commit != commit and not (
-        7 <= len(observed_commit) < len(commit) and commit.startswith(observed_commit)
-    ):
-        raise ImportError("tool-eval commit does not match the pinned profile")
-
-    scores = result.get("scores")
-    trial = result.get("trial_statistics")
-    if not isinstance(scores, dict) or not isinstance(trial, dict):
-        raise ImportError("tool-eval result is missing scores or three-trial statistics")
-    trials = int(trial.get("trials") or 0)
-    scenarios = int(profile.get("standard_scenarios") or 0)
-    if trials != int(profile.get("trials") or 0):
-        raise ImportError("tool-eval result has the wrong trial count")
-
-    per_scenario = trial.get("per_scenario")
-    if not isinstance(per_scenario, dict):
-        raise ImportError("tool-eval result has no per-scenario trial statistics")
-    last_items = scores.get("scenario_results", [])
-    if not isinstance(last_items, list):
-        raise ImportError("tool-eval result has invalid scenario results")
-    last_results = {
-        str(item.get("scenario_id")): item
-        for item in last_items
-        if isinstance(item, dict) and item.get("scenario_id")
-    }
-    scenario_ids = set(per_scenario) | set(last_results)
-    if len(scenario_ids) != scenarios:
-        raise ImportError("tool-eval result has the wrong scenario count")
-    incomplete = [
-        scenario_id
-        for scenario_id in scenario_ids
-        for item in [per_scenario.get(scenario_id)]
-        if not isinstance(item, dict)
-        or len(item.get("points", [])) != trials
-    ]
-    graded_trials = sum(
-        len(item.get("points", []))
-        for item in per_scenario.values()
-        if isinstance(item, dict)
-    )
-    completion = round(100.0 * graded_trials / (scenarios * trials), 1)
-    status = "complete" if not incomplete and completion == 100.0 else "incomplete"
+    try:
+        tool_evidence.validate_result(result, profile, model)
+        completion = tool_evidence.trial_coverage(result, profile)
+    except tool_evidence.EvidenceError as exc:
+        raise ImportError(str(exc)) from exc
+    commit = profile["commit"]
+    trial = result["trial_statistics"]
+    trials = profile["trials"]
+    scenarios = profile["standard_scenarios"]
+    per_scenario = trial["per_scenario"]
+    scenario_ids = set(profile["scenario_categories"])
+    status = "complete" if completion == 100.0 else "incomplete"
 
     categories_raw = trial.get("per_category")
     if not isinstance(categories_raw, dict):
@@ -123,14 +93,8 @@ def sanitize_tool_result(
         safe_scenario_id = _safe_text(scenario_id, "scenario id", r"TC-[0-9]{2}")
         scenario_stats = per_scenario.get(scenario_id) or {}
         points = scenario_stats.get("points", [])
-        if any(
-            not isinstance(point, int) or isinstance(point, bool) or point not in {0, 1, 2}
-            for point in points
-        ):
-            raise ImportError("tool-eval scenario points must be integers from 0 to 2")
         if len(points) == trials and all(point == 2 for point in points):
             continue
-        last = last_results.get(scenario_id, {})
         if len(points) != trials:
             outcome = "incomplete"
         elif 2 in points and any(point != 2 for point in points):
@@ -177,7 +141,7 @@ def sanitize_tool_result(
         "pass_at_3": _number(trial.get("pass_at_k"), "Pass@3"),
         "pass_hat_3": _number(trial.get("pass_hat_k"), "Pass^3"),
         "reliability_gap": _number(trial.get("reliability_gap"), "reliability gap"),
-        "safety_passed": bool(safety.get("passed", not result.get("safety_warnings"))),
+        "safety_passed": safety["passed"],
         "category_scores": categories,
     }
     return summary, non_pass
@@ -185,7 +149,6 @@ def sanitize_tool_result(
 
 def render_report(
     baseline: dict[str, Any],
-    model: dict[str, Any],
     summary: dict[str, Any],
     non_pass: list[dict[str, Any]],
 ) -> str:
@@ -356,13 +319,11 @@ def import_result(
     if not isinstance(profile, dict):
         raise ImportError("run manifest has no tool-eval profile")
     published_profile = load_object(PUBLISHED_PROFILE)
-    identity_keys = ("protocol_id", "commit", "standard_scenarios", "trials")
-    if any(profile.get(key) != published_profile.get(key) for key in identity_keys):
+    if profile != published_profile:
         raise ImportError("run profile does not match the versioned publication profile")
-    profile = {
-        **profile,
-        "scenario_categories": published_profile.get("scenario_categories"),
-    }
+    if manifest.get("status") not in {"complete", "serving-and-tools-complete",
+                                      "tool-eval-incomplete", "capability-incomplete", "capability-failed"}:
+        raise ImportError("manifest has no finished tool stage")
     if manifest.get("baseline_id") != baseline_id:
         raise ImportError("run manifest baseline does not match --baseline-id")
 
@@ -383,11 +344,13 @@ def import_result(
     if model is None:
         raise ImportError("baseline references an unknown model")
 
-    summary, non_pass = sanitize_tool_result(result, profile)
+    summary, non_pass = sanitize_tool_result(result, profile, manifest.get("model"))
+    if manifest.get("tool_eval_completion") not in (None, summary["completion_rate"]):
+        raise ImportError("tool-eval coverage differs from manifest")
     report_path = RESULTS / report_name
     summary["report"] = report_name
     report_path.write_text(
-        render_report(baseline, model, summary, non_pass), encoding="utf-8"
+        render_report(baseline, summary, non_pass), encoding="utf-8"
     )
     baseline["tool_eval"] = summary
     CATALOG.write_text(

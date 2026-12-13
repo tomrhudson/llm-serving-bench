@@ -32,6 +32,8 @@ class RequestResult:
     # "usage" (server-reported), "tokenize" (recounted via /tokenize),
     # "char_estimate" (len/4 fallback), or "none" (no output).
     completion_tokens_source: str = "usage"
+    prompt_tokens_source: str = "usage"
+    fixed_length_mismatch: bool = False
 
     @property
     def passed(self) -> bool:
@@ -223,6 +225,7 @@ class OpenAIClient:
         reasoning_parts: list[str] = []
         usage: dict[str, Any] = {}
         finish_reason: str | None = None
+        done = False
 
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
@@ -231,7 +234,10 @@ class OpenAIClient:
                     if not line.startswith("data:"):
                         continue
                     data = line[5:].strip()
-                    if not data or data == "[DONE]":
+                    if data == "[DONE]":
+                        done = True
+                        break
+                    if not data:
                         continue
                     event = json.loads(data)
                     if isinstance(event, dict) and event.get("error"):
@@ -257,6 +263,10 @@ class OpenAIClient:
                         if previous_chunk_at is not None:
                             chunk_intervals.append(now - previous_chunk_at)
                         previous_chunk_at = now
+            if not done and not finish_reason:
+                raise StreamError("stream ended before finish_reason or [DONE]")
+            prompt_tokens = int(usage.get("prompt_tokens") or 0)
+            completion_tokens = int(usage.get("completion_tokens") or 0)
         except Exception as exc:
             ended = time.perf_counter()
             return RequestResult(
@@ -275,8 +285,6 @@ class OpenAIClient:
         ended = time.perf_counter()
         full_content = "".join(content_parts)
         full_reasoning = "".join(reasoning_parts)
-        prompt_tokens = int(usage.get("prompt_tokens") or 0)
-        completion_tokens = int(usage.get("completion_tokens") or 0)
         tokens_source = "usage"
         if completion_tokens <= 0 and (full_content or full_reasoning):
             try:
@@ -308,6 +316,8 @@ class OpenAIClient:
             expected=expected,
             match=match,
             completion_tokens_source=tokens_source,
+            prompt_tokens_source="usage" if prompt_tokens else "missing",
+            fixed_length_mismatch=ignore_eos and completion_tokens != output_tokens,
         )
 
 

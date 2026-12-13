@@ -24,6 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts import run_capability_benchmarks as capabilities
+from scripts import tool_evidence
 
 
 class CombinedRunError(RuntimeError):
@@ -246,69 +247,67 @@ def ensure_tool_eval(
     return binary
 
 
-def _validate_serving_result(path: Path) -> None:
+def _validate_serving_result(path: Path, args: argparse.Namespace) -> None:
     run = load_json(path)
-    failures = sum(
-        int(item.get("summary", {}).get("failed_requests", 0))
-        for item in run.get("scenarios", [])
-    )
-    if failures:
-        raise CombinedRunError(
-            f"serving suite recorded {failures} failed requests; tool evaluation was not started"
-        )
+    suite = load_json(args.suite)
+    scenarios = run.get("scenarios")
+    if (run.get("model") != args.model or run.get("suite") != suite
+            or not isinstance(scenarios, list) or not scenarios
+            or len(scenarios) != len(suite.get("scenarios", []))):
+        raise CombinedRunError("serving result does not match model or suite")
+    for item, config in zip(scenarios, suite["scenarios"]):
+        if not isinstance(item, dict) or item.get("config") != config:
+            raise CombinedRunError("serving scenario mismatch")
+        summary = item.get("summary")
+        rows = item.get("requests")
+        if (not isinstance(summary, dict) or not isinstance(rows, list) or not rows
+                or summary.get("failed_requests") != 0
+                or summary.get("requests") != len(rows)
+                or summary.get("successful_requests") != len(rows)
+                or any(not isinstance(row, dict) or "error" not in row or row["error"] is not None
+                       or not isinstance(row.get("request_id"), str) or not row["request_id"]
+                       or type(row.get("completion_tokens")) is not int
+                       or row["completion_tokens"] <= 0 for row in rows)
+                or len({row["request_id"] for row in rows}) != len(rows)):
+            raise CombinedRunError("failed requests or incomplete serving evidence")
+        duration = float(config.get("duration_seconds", 0))
+        if duration > 0:
+            if summary.get("wall_seconds", 0) < duration or len(rows) < config.get("concurrency", 1):
+                raise CombinedRunError("incomplete serving soak")
+        else:
+            name = config["name"]
+            if config.get("kind") == "canary":
+                expected = {f"{name}-{rep}-{index}"
+                            for rep in range(config.get("repetitions", 1))
+                            for index in range(len(config["cases"]))}
+            else:
+                expected = {f"{name}-{index}" for index in range(config.get("requests", 1))}
+            if {row["request_id"] for row in rows} != expected:
+                raise CombinedRunError("incorrect serving request IDs or count")
 
 
 def _completion_rate(result: dict[str, Any]) -> float:
-    total = int(result.get("total_scenarios") or 0)
-    scenario_results = result.get("scores", {}).get("scenario_results", [])
-    if total <= 0 or not isinstance(scenario_results, list):
+    total = result.get("total_scenarios", 0)
+    scores = result.get("scores") or {}
+    rows = scores.get("scenario_results", [])
+    if not total or not isinstance(rows, list) or scores.get("excluded_scenarios"):
         return 0.0
-    graded = sum(
-        1
-        for item in scenario_results
-        if isinstance(item, dict) and not item.get("is_infrastructure_failure", False)
-    )
-    return 100.0 * graded / total
+    return min(scores.get("completion_rate", 100.0),
+               100.0 * sum(map(tool_evidence.graded, rows)) / total)
 
 
-def _validate_tool_identity(result: dict[str, Any], profile: dict[str, Any]) -> None:
-    metadata = result.get("metadata") or {}
-    observed = str(metadata.get("git_sha") or "").removesuffix("-dirty")
-    expected = str(profile["commit"])
-    if observed != expected and not (
-        7 <= len(observed) < len(expected) and expected.startswith(observed)
-    ):
-        raise CombinedRunError(
-            "tool-eval result does not identify the pinned commit; refusing a non-comparable run"
-        )
+def _validate_tool_identity(result, profile, model, *, smoke=False):
+    try:
+        tool_evidence.validate_result(result, profile, model, smoke=smoke)
+    except tool_evidence.EvidenceError as exc:
+        raise CombinedRunError(str(exc)) from exc
 
 
-def _standard_completion_rate(
-    result: dict[str, Any], profile: dict[str, Any]
-) -> float:
-    trial = result.get("trial_statistics") or {}
-    trials = int(trial.get("trials") or 0)
-    scenarios = int(profile["standard_scenarios"])
-    if trials != int(profile["trials"]):
-        raise CombinedRunError("tool-eval standard result has the wrong trial count")
-    per_scenario = trial.get("per_scenario") or {}
-    if not isinstance(per_scenario, dict):
-        raise CombinedRunError("tool-eval standard result has no scenario statistics")
-    expected_ids = set(profile["scenario_categories"])
-    if not set(per_scenario).issubset(expected_ids):
-        raise CombinedRunError("tool-eval standard result contains unknown scenarios")
-    if any(
-        len(item.get("points", [])) > trials
-        for item in per_scenario.values()
-        if isinstance(item, dict)
-    ):
-        raise CombinedRunError("tool-eval standard result contains excess trial points")
-    graded = sum(
-        len(item.get("points", []))
-        for item in per_scenario.values()
-        if isinstance(item, dict)
-    )
-    return round(100.0 * graded / (scenarios * trials), 1)
+def _standard_completion_rate(result, profile):
+    try:
+        return tool_evidence.trial_coverage(result, profile)
+    except tool_evidence.EvidenceError as exc:
+        raise CombinedRunError(str(exc)) from exc
 
 
 def capability_settings(args: argparse.Namespace) -> dict[str, Any] | None:
@@ -472,11 +471,17 @@ def _validate_resume(
         "tool_eval_profile": profile,
         "capability_profile": capability_profile,
     }
+    if manifest.get("status") in {"complete", "serving-and-tools-complete"}:
+        raise CombinedRunError("resume requires an unfinished run")
     if "serving_identity" in manifest or capability_profile:
         expected["serving_identity"] = _serving_identity(args)
     if any(manifest.get(key) != value for key, value in expected.items()):
         raise CombinedRunError("resume manifest does not match the requested run identity")
-    _validate_serving_result(raw_dir / "serving.json")
+    _validate_serving_result(raw_dir / "serving.json", args)
+    smoke = load_json(raw_dir / "tool-eval-smoke.json")
+    _validate_tool_identity(smoke, profile, args.model, smoke=True)
+    if _completion_rate(smoke) != 100:
+        raise CombinedRunError("resume requires a fully graded smoke test")
 
 
 def _serving_identity(args: argparse.Namespace) -> dict[str, str]:
@@ -557,7 +562,7 @@ def execute(args: argparse.Namespace) -> Path:
                 env=env,
                 log_path=raw_dir / "serving.log",
             )
-            _validate_serving_result(serving_output)
+            _validate_serving_result(serving_output, args)
 
         binary = ensure_tool_eval(profile, raw_dir, args.tool_eval_bin)
         tool_env = {
@@ -580,9 +585,7 @@ def execute(args: argparse.Namespace) -> Path:
         else:
             print("RESUME validating completed tool-eval smoke", flush=True)
         smoke = load_json(raw_dir / smoke_name)
-        _validate_tool_identity(smoke, profile)
-        if int(smoke.get("total_scenarios") or 0) != int(profile["smoke_scenarios"]):
-            raise CombinedRunError("tool-eval smoke returned an unexpected scenario count")
+        _validate_tool_identity(smoke, profile, args.model, smoke=True)
         if _completion_rate(smoke) < 100.0:
             failure_status = "tool-eval-unsupported-or-incomplete"
             raise CombinedRunError(
@@ -599,7 +602,7 @@ def execute(args: argparse.Namespace) -> Path:
             log_path=raw_dir / "tool-eval-standard.log",
         )
         standard = load_json(raw_dir / standard_name)
-        _validate_tool_identity(standard, profile)
+        _validate_tool_identity(standard, profile, args.model)
         completion = _standard_completion_rate(standard, profile)
         if completion < 100.0:
             print(f"INCOMPLETE tool-eval completion={completion:.1f}%", flush=True)

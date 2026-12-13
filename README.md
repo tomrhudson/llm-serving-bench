@@ -111,6 +111,11 @@ run. Infrastructure failures or an incomplete smoke test stop safely. Tool-use
 scores measure the exact model/runtime/chat-template stack against public mock
 tools; they are not general intelligence or safety certification.
 
+The runner checks the model, clean evaluator revision, inference settings,
+exact scenario IDs and an explicit boolean safety gate. Publication requires
+the full versioned profile. Resume verifies the original serving scenarios,
+request counts and smoke grades before writing a new manifest.
+
 A comparative tool-use result requires all 69 scenarios to be graded in all
 three trials. The runner records missing grades as `tool-eval-incomplete` and
 continues to the capability stages after validating the tool artifact. The
@@ -153,6 +158,12 @@ adjust context lengths for models with smaller native windows.
 
 ### Measurement rules
 
+- Streaming responses must end with `[DONE]` or a finish reason. An early
+  disconnect counts as a failure even if a partial answer matches a canary.
+  Fixed-length output mismatches are flagged separately.
+- Missing prompt usage falls back to the prepared token count, excluding
+  chat template overhead. Each host's valid telemetry polls and coverage are
+  recorded in the JSON and Markdown notes. SSH errors omit the command.
 - A 200 stream that carries an `error` event, or that ends with no content,
   reasoning, or completion usage, counts as a failed request.
 - Each request records `completion_tokens_source`: `usage`, `tokenize`, or

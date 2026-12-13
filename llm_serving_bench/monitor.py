@@ -65,8 +65,11 @@ class HostMonitor:
                 sample["gpu_power_w"] = _number(gpu[2])
             if result.returncode:
                 sample["error"] = f"ssh exit {result.returncode}"
+            elif not mem_line and not gpu_line:
+                sample["error"] = "no usable telemetry"
         except Exception as exc:
-            sample["error"] = f"{type(exc).__name__}: {exc}"
+            # TimeoutExpired includes the entire SSH command and target.
+            sample["error"] = type(exc).__name__
         return sample
 
     def _run(self) -> None:

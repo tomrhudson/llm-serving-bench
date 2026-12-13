@@ -74,6 +74,8 @@ def run_duration_requests(
 def execute(args: argparse.Namespace) -> dict[str, Any]:
     suite = json.loads(Path(args.suite).read_text(encoding="utf-8"))
     api_key = os.environ.get(args.api_key_env) if args.api_key_env else None
+    if args.api_key_env and not api_key:
+        raise SystemExit("API-key environment variable is unset")
     client = OpenAIClient(args.base_url, args.model, api_key, args.timeout)
     models = client.models()
     served = [item.get("id") for item in models.get("data", [])]
@@ -122,7 +124,24 @@ def execute(args: argparse.Namespace) -> dict[str, Any]:
             else:
                 results, wall = run_requests(client, prepared, concurrency)
             after = parse_selected_metrics(client.metrics_text())
+            # Duration workers return batches, so use request IDs rather than list position.
+            counts = {p.request_id: p.prepared_prompt_tokens for p in prepared}
+            for result in results:
+                if result.error is None and result.prompt_tokens_source == "missing":
+                    key = result.request_id.rsplit("-w", 1)[0] if duration > 0 else result.request_id
+                    result.prompt_tokens = counts[key]
+                    result.prompt_tokens_source = "prepared"
             summary = summarize(results, wall, concurrency)
+            if summary["prompt_tokens_prepared_requests"]:
+                run["notes"].append(
+                    f"{config['name']}: {summary['prompt_tokens_prepared_requests']} input counts "
+                    "use prepared prompts and exclude chat template overhead."
+                )
+            if summary["fixed_length_mismatches"]:
+                run["notes"].append(
+                    f"{config['name']}: {summary['fixed_length_mismatches']} fixed-length outputs "
+                    "differed from the target. Review before comparing throughput."
+                )
             if summary["completion_tokens_estimated_requests"]:
                 run["notes"].append(
                     "{name}: {count} request(s) had no usage or /tokenize count; "
@@ -153,6 +172,14 @@ def execute(args: argparse.Namespace) -> dict[str, Any]:
     add_concurrency_effectiveness(run["scenarios"])
     run["server_metrics_after"] = parse_selected_metrics(client.metrics_text())
     run["host_samples"] = monitor.samples
+    run["telemetry_coverage"] = {}
+    for label in hosts:
+        samples = [sample for sample in monitor.samples if sample["host"] == label]
+        valid = sum("error" not in sample for sample in samples)
+        percent = round(100 * valid / len(samples), 1) if samples else None
+        run["telemetry_coverage"][label] = {"valid": valid, "polls": len(samples), "percent": percent}
+        coverage = f"{percent}%" if percent is not None else "no polls"
+        run["notes"].append(f"{label} telemetry coverage {valid}/{len(samples)} ({coverage}).")
     finished = dt.datetime.now(dt.timezone.utc)
     run["finished_at"] = finished.isoformat()
     run["duration_seconds"] = round((finished - started).total_seconds(), 3)

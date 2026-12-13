@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from scripts import run_capability_benchmarks as capabilities
 from scripts import run_combined_benchmark as combined
+from test_tool_eval_import import result as tool_result
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,17 +80,40 @@ class CombinedBenchmarkTests(unittest.TestCase):
         self.assertEqual(standard[standard.index("--parallel") + 1], "1")
         self.assertNotIn("MODEL_API_KEY", standard)
 
-    def test_serving_transport_errors_stop_tool_evaluation(self) -> None:
+    def serving_fixture(self, root):
+        self.args.suite = root / "suite.json"
+        config = {"name": "test", "requests": 1}
+        suite = {"scenarios": [config]}
+        self.args.suite.write_text(json.dumps(suite))
+        return {"suite": suite, "model": self.args.model, "scenarios": [{
+            "config": config, "summary": {
+                "requests": 1, "successful_requests": 1, "failed_requests": 0,
+            }, "requests": [{"request_id": "test-0", "completion_tokens": 2, "error": None}],
+        }]}
+
+    def smoke_fixture(self):
+        smoke = tool_result()
+        smoke["total_scenarios"] = smoke["config"]["scenario_count"] = 15
+        smoke["config"]["scenario_ids"] = smoke["config"]["scenario_ids"][:15]
+        smoke["scores"]["scenario_results"] = smoke["scores"]["scenario_results"][:15]
+        return smoke
+
+    def test_serving_transport_errors_stop_tool_evaluation(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "serving.json"
-            path.write_text(json.dumps({
-                "scenarios": [
-                    {"summary": {"failed_requests": 0}},
-                    {"summary": {"failed_requests": 2}},
-                ]
-            }))
-            with self.assertRaises(combined.CombinedRunError):
-                combined._validate_serving_result(path)
+            for change in ("empty", "failed", "missing", "model"):
+                run = self.serving_fixture(path.parent)
+                if change == "empty":
+                    run = {}
+                elif change == "failed":
+                    run["scenarios"][0]["requests"][0]["error"] = "failed"
+                elif change == "missing":
+                    run["scenarios"][0]["requests"] = []
+                else:
+                    run["model"] = "other"
+                path.write_text(json.dumps(run))
+                with self.assertRaises(combined.CombinedRunError):
+                    combined._validate_serving_result(path, self.args)
 
     def test_model_mismatch_aborts_preflight(self) -> None:
         with patch("llm_serving_bench.client.OpenAIClient") as client:
@@ -109,24 +133,27 @@ class CombinedBenchmarkTests(unittest.TestCase):
                 combined.load_json(path)
 
     def test_tool_identity_must_be_exact_pinned_commit(self) -> None:
-        good = {"metadata": {"git_sha": self.profile["commit"]}}
-        combined._validate_tool_identity(good, self.profile)
-        shortened_upstream_identity = {"metadata": {"git_sha": "b60e2f0"}}
-        combined._validate_tool_identity(shortened_upstream_identity, self.profile)
-        with self.assertRaises(combined.CombinedRunError):
-            combined._validate_tool_identity(
-                {"metadata": {"git_sha": "0" * 40}}, self.profile
-            )
+        good = tool_result()
+        for sha in (self.profile["commit"], "b60e2f0"):
+            good["metadata"]["git_sha"] = sha
+            combined._validate_tool_identity(good, self.profile, self.args.model)
+        for sha in ("0" * 40, "b60e2f0-dirty"):
+            good["metadata"]["git_sha"] = sha
+            with self.assertRaises(combined.CombinedRunError):
+                combined._validate_tool_identity(good, self.profile, self.args.model)
 
-    def test_smoke_completion_uses_graded_scenario_coverage(self) -> None:
-        result = {
-            "total_scenarios": 2,
-            "scores": {"scenario_results": [
-                {"scenario_id": "TC-01", "is_infrastructure_failure": False},
-                {"scenario_id": "TC-02", "is_infrastructure_failure": True},
-            ]},
-        }
-        self.assertEqual(combined._completion_rate(result), 50.0)
+    def test_smoke_completion_uses_graded_scenario_coverage(self):
+        result = self.smoke_fixture()
+        rows = result["scores"]["scenario_results"]
+        rows[0].update(status="fail", points=0)
+        self.assertEqual(combined._completion_rate(result), 100)
+        rows[0]["failure_kind"] = "server_error"
+        self.assertLess(combined._completion_rate(result), 100)
+        rows[0] = rows[1]
+        with self.assertRaises(combined.CombinedRunError):
+            combined._validate_tool_identity(result, self.profile, self.args.model, smoke=True)
+        result["scores"]["scenario_results"] = [{}] * 15
+        self.assertEqual(combined._completion_rate(result), 0)
 
     def test_standard_completion_counts_every_trial_scenario(self) -> None:
         result = {
@@ -185,7 +212,7 @@ class CombinedBenchmarkTests(unittest.TestCase):
         self.args.tool_eval_profile = combined.DEFAULT_PROFILE
         self.args.tool_eval_bin = None
         profile = {"protocol_id": capabilities.PROTOCOL}
-        metadata = {"git_sha": self.profile["commit"]}
+        serving = None
         commands = []
 
         def fake_run(command, *, cwd, env, log_path):
@@ -193,28 +220,15 @@ class CombinedBenchmarkTests(unittest.TestCase):
             commands.append(name)
             if name == "serving.log":
                 output = Path(command[command.index("--output") + 1])
-                result = {"scenarios": [{"summary": {"failed_requests": 0}}]}
+                result = serving
             elif name == "tool-eval-smoke.log":
                 output = cwd / "tool-eval-smoke.json"
-                result = {
-                    "metadata": metadata,
-                    "total_scenarios": 15,
-                    "scores": {"scenario_results": [{} for _ in range(15)]},
-                }
+                result = self.smoke_fixture()
             else:
                 self.assertEqual(name, "tool-eval-standard.log")
                 output = cwd / "tool-eval-standard.json"
-                result = {
-                    "metadata": metadata,
-                    "trial_statistics": {
-                        "trials": 3,
-                        "per_scenario": {
-                            scenario: {"points": [0, 2, 2]}
-                            for scenario in self.profile["scenario_categories"]
-                            if scenario != "TC-64"
-                        },
-                    },
-                }
+                result = tool_result()
+                del result["trial_statistics"]["per_scenario"]["TC-64"]
             capabilities.write_json(output, result)
 
         def fake_capabilities(args, raw_dir, settings, key):
@@ -236,6 +250,7 @@ class CombinedBenchmarkTests(unittest.TestCase):
             patch.dict(combined.os.environ, {"MODEL_API_KEY": "example-key"}),
             patch("builtins.print"),
         ):
+            serving = self.serving_fixture(Path(directory))
             raw = combined.execute(self.args)
             manifest = combined.load_json(raw / "manifest.json")
         self.assertEqual(commands, ["serving.log", "tool-eval-smoke.log", "tool-eval-standard.log"])
@@ -250,11 +265,8 @@ class CombinedBenchmarkTests(unittest.TestCase):
             raw_root = Path(directory).resolve()
             raw = raw_root / "run"
             raw.mkdir()
-            self.args.suite = raw_root / "suite.json"
-            self.args.suite.write_text("{}")
-            capabilities.write_json(raw / "serving.json", {
-                "scenarios": [{"summary": {"failed_requests": 0}}],
-            })
+            capabilities.write_json(raw / "serving.json", self.serving_fixture(raw_root))
+            capabilities.write_json(raw / "tool-eval-smoke.json", self.smoke_fixture())
             with patch.object(combined, "RAW_ROOT", raw_root):
                 combined._write_manifest(raw, self.args, self.profile, "failed", profile)
                 combined._validate_resume(raw, self.args, self.profile, profile)
