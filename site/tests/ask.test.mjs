@@ -53,7 +53,7 @@ test('advisor handles missing evidence, restrictions and measured concurrency', 
   assert.deepEqual(rank([{ ...catalog[0], configuredTokens: 262144 }], interpret('fastest 1M context')), []);
   assert.deepEqual(rank([{ ...catalog[0], passkey_status: 'not_run' }], { metric: 'context' }), []);
   assert.match(read('../dist/ask/index.html'), /Ask Spark Bench/);
-  assert.deepEqual(JSON.parse(read('../dist/_routes.json')).include, ['/api/ask']);
+  assert.deepEqual(JSON.parse(read('../dist/_routes.json')).include, ['/api/ask', '/api/reports']);
 });
 
 test('OpenUI programs are restricted to approved components and the expected ordered cards', async () => {

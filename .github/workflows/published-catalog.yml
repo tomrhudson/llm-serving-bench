@@ -1,0 +1,29 @@
+name: Published catalog integrity
+on:
+  schedule:
+    - cron: '26 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+      - run: npm --prefix site ci
+      - run: npm --prefix site run build && npm --prefix site test
+      - run: python3 scripts/generate_results_summary.py --check
+      - name: Verify published pages and report files
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,urllib.request
+          for row in json.load(open('results/catalog.json'))['baselines']:
+              for r in [row,row.get('tool_eval') or {}]:
+                  if 'report' in r:
+                      assert (pathlib.Path('results')/r['report']).stat().st_size
+              with urllib.request.urlopen('https://tomrhudson-ai.com/models/'+row['id']+'/',timeout=15) as res:
+                  assert row['report'] in res.read().decode()
+          PY
