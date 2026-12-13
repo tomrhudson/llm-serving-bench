@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  python:
     strategy:
       fail-fast: false
       matrix:
@@ -31,6 +31,15 @@ jobs:
       - name: Check publication hygiene
         if: matrix.python == '3.11'
         run: python3 scripts/check_publication_hygiene.py --history
+
+  # Branch protection requires the stable "test" check across Python versions.
+  test:
+    needs: python
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every Python job to pass
+        run: test "${{ needs.python.result }}" = success
 
   site:
     runs-on: ubuntu-latest
