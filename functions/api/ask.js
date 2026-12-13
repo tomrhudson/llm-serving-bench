@@ -63,12 +63,14 @@ export async function onRequest({ request, env }) {
   let stage = 'cache';
   try {
     const cached = await cache.match(key);
+    if (cached) console.info('ask_cache_hit');
     if (cached) return reply({ intent: await cached.json(), source: 'cache' });
-    if (!env.AI) return reply({ error: 'binding' }, 503);
+    if (!env.AI || env.OPTIONAL_AI === 'off') return reply({ error: 'binding' }, 503);
     const count = await (await cache.match(visitor))?.json() || 0;
     if (count >= 6) return reply({}, 429);
     await put(cache, visitor, count + 1, 65);
     stage = 'inference';
+    console.info('ask_inference');
     const output = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
       messages: [{ role: 'system', content: instruction }, { role: 'user', content: question }],
       temperature: 0, max_tokens: 128,

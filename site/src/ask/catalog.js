@@ -81,6 +81,7 @@ export function rank(catalog, query) {
   if (!Object.hasOwn(metrics, query.metric)) return [];
   const { hardware, gate, retrieval, groups = [], engines = [], metric } = query;
   const filtered = catalog.filter(b => {
+    if (query.ids && !query.ids.includes(b.id)) return false;
     if (hardware === 'one' && b.sparks !== 1 || hardware === 'two' && b.sparks !== 2) return false;
     if (groups.length && !groups.some(g => b.modelId.includes(g))) return false;
     if (engines.length && !engines.includes(b.engine.toLowerCase())) return false;

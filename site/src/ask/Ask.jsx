@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { examples, interpret, rank } from './catalog.js';
+import { named } from './discovery.js';
 import { validIntent } from './intent.js';
 import Answer from './Results.jsx';
 import Advisor from './Advisor.jsx';
@@ -11,6 +12,7 @@ export default function Ask({ catalog }) {
   const [values, setValues] = useState(defaults);
   const [question, setQuestion] = useState('');
   const [result, setResult] = useState(null);
+  const [reports, setReports] = useState([]);
   const [busy, setBusy] = useState(false);
   const controller = useRef(null);
   const serial = useRef(0);
@@ -26,6 +28,7 @@ export default function Ask({ catalog }) {
     const current = new AbortController();
     controller.current = current;
     setQuestion(text);
+    setReports([]);
     setBusy(true);
     setResult(null);
     let ai, source = 'Local filters · AI unavailable';
@@ -43,7 +46,21 @@ export default function Ask({ catalog }) {
         }
       }
     } catch { /* Common filters and the advisor remain available offline. */ }
-    if (!current.signal.aborted) show(interpret(text, ai), source, text);
+    if (current.signal.aborted) return;
+    const ids = named(catalog, text);
+    const criteria = ids?.reduce((q,id)=>q.replaceAll(id.toLowerCase(), ' '), text.toLowerCase());
+    const query = interpret(criteria ? criteria + ' chat' : text, ai);
+    if (ids) query.ids = ids;
+    show(query, source, text);
+    if (import.meta.env.PUBLIC_REPORT_SEARCH !== 'on' || query.metric === 'unsupported') return;
+    try {
+      const response = await fetch('/api/reports', {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({query:text}), signal:AbortSignal.any([current.signal,AbortSignal.timeout(6000)])});
+      if (!response.ok) return;
+      const {keys} = await response.json();
+      const eligible = rank(catalog,query);
+      if (!current.signal.aborted) setReports(keys.flatMap(id=>eligible.filter(r=>r.id===id)).slice(0,3));
+    } catch { /* Measured results remain available without report discovery. */ }
   }
   useEffect(() => {
     try {
@@ -76,6 +93,7 @@ export default function Ask({ catalog }) {
     if (value || location.hash === '#advisor') {
       history.replaceState(history.state, '', location.pathname + location.search + (value ? '#advisor' : ''));
     }
+    setReports([]);
     setGuided(value);
     setResult(null);
   }
@@ -111,6 +129,10 @@ export default function Ask({ catalog }) {
             <button className="button button--outline" onClick={() => {switchMode(true); window.scrollTo(0,0);}}>Adjust criteria</button>
           </div>}
       </div>}
+      {!guided && result && reports.length>0 && <section className="examples">
+        <h2>Related published reports</h2>
+        <ul>{reports.map(row=><li key={row.id}><a href={row.href}>{row.label}</a></li>)}</ul>
+      </section>}
       {!guided && !busy && <section className="examples">
         <h2>{result ? 'Explore another question' : 'Try a question'}</h2>
         <div>{examples.map(text => <button key={text} onClick={() => {ask(text); window.scrollTo(0,0);}}>{text}<span aria-hidden="true">↗</span></button>)}</div>

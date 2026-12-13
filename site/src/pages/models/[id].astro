@@ -1,4 +1,5 @@
 ---
+import { reportSummary } from '../../ask/discovery.js';
 import EvaluationBadges from '../../components/EvaluationBadges.astro';
 import EvaluationChip from '../../components/EvaluationChip.astro';
 import ExternalBenchmarkPilots from '../../components/ExternalBenchmarkPilots.astro';
@@ -38,6 +39,7 @@ const toolCaveat = config.safetyGate === 'failed' ? 'This configuration failed a
       </nav>
       <h1>{config.title}</h1>
       <p class="hero-lead">{config.sparks}× DGX Spark · {config.runtime} · <time datetime={config.date}>{displayDate(config.date)}</time></p>
+      {reportSummary(config) && <p class="note">{reportSummary(config)} <a href={reportUrl(config.report)}>Serving report</a>{tool?.report && <> · <a href={reportUrl(tool.report)}>Tool report</a></>}</p>}
       <section class="card benchmark-overview" aria-label="Key benchmark results">
         {config.toolOnly ? (
           <dl class="benchmark-highlights">

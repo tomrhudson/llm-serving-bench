@@ -85,7 +85,7 @@ Commercial screening removes flagged research-only or non-commercial
 configurations. Verify every component's license before deployment.
 
 The function uses the `AI` binding in `../wrangler.toml` for preview and
-production. Only `/api/ask` invokes the function. The edge cache stores an
+production. Only `/api/ask` and `/api/reports` invoke Functions. For optional related reports build with PUBLIC_REPORT_SEARCH=on, bind the matching SEARCH Vectorize index and set SEMANTIC=on. Regenerate the reviewed index after catalog changes. Results must still pass the local advisor filters. Set OPTIONAL_AI=off to suspend inference and retain local filters. Count ask_cache_hit and ask_inference events without recording questions. The edge cache stores an
 enumerated interpretation for one hour under a question digest. A rotating
 visitor digest counts up to six uncached calls per minute per data center.
 These are best-effort limits. Cache eviction and concurrent isolates can
