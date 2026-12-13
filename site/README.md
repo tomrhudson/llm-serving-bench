@@ -7,14 +7,20 @@ Each catalog baseline ID has a permanent path at `/models/<id>/`.
 
 ## Local build
 
-Run from the repository root with Node 22.12 or newer.
+Run from the repository root with Node 22.23.4 or newer.
 
 ```sh
 npm --prefix site ci
+npm --prefix site audit
 ASTRO_TELEMETRY_DISABLED=1 npm --prefix site run build
 npm --prefix site test
 npm --prefix site run preview
 ```
+
+SVGO 4.1 and css-select 6 still request css-what 7. The two npm overrides
+keep both selector paths on the patched css-what 8.1.0. Remove them when
+`npm --prefix site ls css-what` shows a patched parser on both paths without
+overrides and the audit, build and tests pass.
 
 Update the catalog and curated reports through the existing results workflow.
 The site reads the structured measurements from the catalog and extracts
