@@ -52,8 +52,19 @@ export default function Ask({ catalog }) {
       if (text && location.hash !== '#advisor') ask(text.slice(0, 300));
     } catch { /* Optional one-time transfer from the home page. */ }
     if (location.hash === '#advisor') setGuided(true);
-    return () => controller.current?.abort();
+    const followLink = () => switchMode(location.hash === '#advisor');
+    window.addEventListener('hashchange', followLink);
+    return () => {
+      controller.current?.abort();
+      window.removeEventListener('hashchange', followLink);
+    };
   }, []);
+  useEffect(() => {
+    for (const link of document.querySelectorAll('.top nav a[href^="/ask/"]')) {
+      if ((link.hash === '#advisor') === guided) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+  }, [guided]);
   useEffect(() => {
     if (!result) return;
     results.current?.focus({ preventScroll: true });
@@ -71,7 +82,7 @@ export default function Ask({ catalog }) {
   return <>
     <section className="mast ask-mast"><div className="wrap">
       <div className="kicker">DGX Spark · {catalog.length} measured configurations</div>
-      <h1>Ask Spark Bench</h1>
+      <h1>{guided ? 'Model advisor' : 'Ask Spark Bench'}</h1>
       <p className="hero-lead">{guided ? 'Choose hardware and a workload to rank measured configurations.'
         : 'Find a model for your hardware, compare runtimes or explore a benchmark.'}</p>
       <div className="switches">

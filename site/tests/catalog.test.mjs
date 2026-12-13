@@ -51,3 +51,25 @@ test('comparison links round-trip selected IDs in order', () => {
   assert.equal(url.pathname, '/compare/');
   assert.deepEqual(url.searchParams.getAll('config'), ids);
 });
+
+test('homepage readout matches the latest measured sweep and its safety result', () => {
+  const home = read('../dist/index.html');
+  const sample = home.split('<figure class="wrap sample">')[1].split('</figure>')[0];
+  const latest = baselines.filter(b => b.decode.some(row => Number.isFinite(row.output_tps)))
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  assert.ok(sample.includes(`href="/models/${latest.id}/"`));
+  const measured = latest.decode.filter(row => Number.isFinite(row.output_tps));
+  assert.deepEqual([...sample.matchAll(/<dt>c(\d+)<\/dt><dd>([\d.,]+)/g)].map(m => m.slice(1)),
+    measured.map(row => [String(row.concurrency), number(row.output_tps)]));
+  if (latest.tool_eval?.safety_passed != null) {
+    assert.ok(sample.includes(`Safety gate ${latest.tool_eval.safety_passed ? 'passed' : 'failed'}`));
+  }
+});
+
+test('homepage ranks the five fastest measured single-stream configurations', () => {
+  const table = read('../dist/index.html').split('id="speed-heading"')[1].split('</table>')[0];
+  const leaders = baselines.map(b => [b.id, b.decode.find(row => row.concurrency === 1)?.output_tps])
+    .filter(([, rate]) => Number.isFinite(rate)).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  assert.deepEqual([...table.matchAll(/href="\/models\/([^/]+)\/"/g)].map(m => m[1]), leaders.map(([id]) => id));
+  assert.deepEqual([...table.matchAll(/<strong>([\d.,]+)<\/strong>/g)].map(m => m[1]), leaders.map(([, rate]) => number(rate)));
+});

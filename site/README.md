@@ -31,6 +31,12 @@ layout defaults to the browser's system color preference. Visitors can choose
 Light or Dark in the header, and that override is saved in their browser.
 Choose System to resume following the device setting.
 
+The Workbench homepage shows the latest measured decode sweep and ranks the
+five fastest configurations at concurrency 1. The bars animate once on entry
+unless reduced motion is enabled. The catalog searches model names, profiles
+and runtimes locally. Search terms stay out of the URL. The Advisor link
+opens the local questionnaire at `/ask/#advisor`.
+
 ## Installation prompts
 
 The **Install model** button on the homepage’s latest benchmark card, catalog

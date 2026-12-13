@@ -77,6 +77,7 @@ const previewAlt = 'Spark Bench. DGX Spark serving benchmarks. Independent LLM b
       })();
     </script>
     <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/spark-mark.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <title>{pageTitle}</title>
   </head>
@@ -85,15 +86,17 @@ const previewAlt = 'Spark Bench. DGX Spark serving benchmarks. Independent LLM b
     <header class="top">
       <div class="wrap top-inner">
         <a class="brand" href="/" aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>
-          <span class="mark" aria-hidden="true"></span> Spark Bench
+          <img class="mark" width="38" height="38" src="/spark-mark.svg" alt="" /> Spark Bench
         </a>
         <div class="header-actions">
           <nav aria-label="Primary">
-            <a class="button button--ghost button--sm" href="/ask/" aria-current={Astro.url.pathname === '/ask/' ? 'page' : undefined}>Ask</a>
-            <a class="button button--ghost button--sm" href="/models/" aria-current={catalog ? 'page' : undefined}>Model catalog</a>
-            <a class="button button--ghost button--sm" href="/summary/" aria-current={Astro.url.pathname === '/summary/' ? 'page' : undefined}>Top 5</a>
-            <a class="button button--ghost button--sm" href="/compare/" aria-current={Astro.url.pathname === '/compare/' ? 'page' : undefined}>Compare</a>
-            <a class="button button--ghost button--sm source-nav" href={repository}>GitHub</a>
+            <a class="overview-nav" href="/" aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>Overview</a>
+            <a href="/models/" aria-current={catalog ? 'page' : undefined}>Catalog</a>
+            <a href="/ask/" aria-current={Astro.url.pathname === '/ask/' ? 'page' : undefined}>Ask</a>
+            <a href="/ask/#advisor">Advisor</a>
+            <a href="/summary/" aria-current={Astro.url.pathname === '/summary/' ? 'page' : undefined}>Top 5</a>
+            <a href="/compare/" aria-current={Astro.url.pathname === '/compare/' ? 'page' : undefined}>Compare</a>
+            <a class="button button--outline button--sm source-nav" href={repository}>GitHub ↗</a>
             <SponsorButton class="button--outline button--sm sponsor-nav" />
           </nav>
           <label class="appearance" for="appearance" hidden>

@@ -19,13 +19,14 @@
 .advisor label { font-weight: 600; }
 .advisor :is(.hardware-options,.workload-options) label {
   display: flex; align-items: center; gap: .55rem; cursor: pointer;
-  border: 1px solid var(--border); border-radius: .9rem; min-height: 2.8rem;
+  border: 2px solid var(--rule); border-radius: .55rem; min-height: 2.8rem;
   background: var(--surface); padding: .7rem .85rem; box-shadow: var(--panel-shadow);
 }
-.advisor label:hover, .advisor label:has(:checked) { border-color: var(--accent); }
-.advisor label:has(:checked) { color: var(--accent-soft-foreground); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.advisor label:hover { border-color: var(--accent); }
+.advisor label:has(input:checked) { color: var(--ink); background: var(--sun); border-color: var(--ink); }
+.advisor label:has(input:checked) small { color: #394234; }
 .advisor label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
-.advisor input { accent-color: var(--accent); width: 1rem; height: 1rem; margin: 0; flex-shrink: 0; }
+.advisor input { accent-color: var(--cobalt); width: 1rem; height: 1rem; margin: 0; flex-shrink: 0; }
 .workload-options small { display: block; font-weight: 460; font-size: .8rem; color: var(--muted); }
 .advisor details { border-block: 1px solid var(--border); }
 .advisor summary { color: var(--accent); cursor: pointer; font-weight: 620; padding-block: .75rem; width: fit-content; }
@@ -59,7 +60,7 @@
 .examples h2 { font-size: 1.35rem; margin-bottom: 1.2rem; }
 .examples > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,19rem), 1fr)); gap: .8rem; }
 .examples button { padding: 1rem 1.15rem; display: flex; gap: 1rem; align-items: center; justify-content: space-between; text-align: left;
-  font: inherit; color: var(--foreground); border: 1px solid var(--border); border-radius: 1rem; cursor: pointer; background: var(--surface); }
+  font: inherit; color: var(--foreground); border: 2px solid var(--rule); box-shadow: var(--panel-shadow); border-radius: .55rem; cursor: pointer; background: var(--surface); }
 .examples button:hover { border-color: var(--accent); background: var(--accent-soft); }
 .examples button span { color: var(--accent); }
 .answers + .examples { margin-top: 2.5rem; }

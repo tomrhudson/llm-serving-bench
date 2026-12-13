@@ -21,6 +21,9 @@ const toolOptions = Object.entries({ complete: 'Complete', incomplete: 'Incomple
   </div>
   <div class="wrap catalog">
     <div class="card filters catalog-filters" id="filters" hidden>
+      <label class="select-label model-search" for="model-search">Model or runtime
+        <input id="model-search" type="search" placeholder="Search catalog" />
+      </label>
       <SparkCountFilter />
       <label class="select-label" for="sort">Sort by
         <select id="sort">
@@ -76,6 +79,7 @@ const toolOptions = Object.entries({ complete: 'Complete', incomplete: 'Incomple
 </Layout>
 <script>
   const filters = document.querySelector<HTMLElement>('#filters')!;
+  const search = filters.querySelector<HTMLInputElement>('#model-search')!;
   const sort = filters.querySelector<HTMLSelectElement>('#sort')!;
   const controls = Array.from(filters.querySelectorAll('select'));
   const selects = controls.filter((select) => select !== sort);
@@ -117,6 +121,7 @@ const toolOptions = Object.entries({ complete: 'Complete', incomplete: 'Incomple
 
   function render() {
     arrangeCards();
+    const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     const activeFilters = selects.filter((select) => select.value);
     const advancedCount = activeFilters.filter((select) => advanced.contains(select)).length;
     more.textContent = advancedCount ? `More filters (${advancedCount})` : 'More filters';
@@ -125,7 +130,8 @@ const toolOptions = Object.entries({ complete: 'Complete', incomplete: 'Incomple
     for (const family of families) {
       let matches = 0;
       for (const card of family.cards) {
-        card.hidden = activeFilters.some((select) => card.dataset[select.id] !== select.value);
+        card.hidden = terms.some(term => !card.dataset.search!.includes(term))
+          || activeFilters.some((select) => card.dataset[select.id] !== select.value);
         if (!card.hidden) matches++;
       }
       family.group.hidden = Boolean(currentSort) || matches === 0;
@@ -150,11 +156,13 @@ const toolOptions = Object.entries({ complete: 'Complete', incomplete: 'Incomple
 
   filters.hidden = false;
   readControls();
+  search.addEventListener('input', render);
   filters.addEventListener('change', updateControls);
   more.addEventListener('click', () => {
     more.setAttribute('aria-expanded', String(more.getAttribute('aria-expanded') === 'false'));
   });
   reset.addEventListener('click', () => {
+    search.value = '';
     for (const select of selects) select.value = '';
     updateControls();
   });
