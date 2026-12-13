@@ -723,7 +723,7 @@ capability results are omitted.
    `python3 -m unittest discover -s tests -v`.
 
 The generator validates report links and catalog IDs, then rewrites this page
-and the SVG assets deterministically. `--check` verifies that committed output
+and the SVG assets, plus the marked baseline list in the root README. `--check` verifies that committed output
 is current without changing files.
 
 ## Comparison limits
@@ -739,11 +739,29 @@ is current without changing files.
 '''
 
 
+def _root_readme(baselines):
+    readme = (ROOT / "README.md").read_text()
+    start, end = "<!-- baselines:start -->", "<!-- baselines:end -->"
+    if readme.count(start) != 1 or readme.count(end) != 1 or readme.index(start) >= readme.index(end):
+        raise ValueError("README baseline markers missing or out of order")
+    lines = []
+    for item in sorted(baselines, key=lambda b: b["date"], reverse=True):
+        line = f'- {item["date"]} · [{item["label"]}](results/{item["report"]})'
+        tool = item.get("tool_eval")
+        if tool:
+            gate = "passed" if tool["safety_passed"] else "failed"
+            line += f' · [Tool eval {tool["status"]}, safety {gate}](results/{tool["report"]})'
+        lines.append(line)
+    return (readme.split(start)[0] + start + "\n\n" + "\n".join(lines)
+            + "\n\n" + end + readme.split(end)[1])
+
+
 def _outputs(
     models: list[dict[str, Any]], baselines: list[dict[str, Any]]
 ) -> dict[Path, str]:
     serving_baselines = [baseline for baseline in baselines if baseline["decode"]]
     return {
+        ROOT / "README.md": _root_readme(baselines),
         SUMMARY: _summary_markdown(models, baselines),
         MODEL_GUIDE: _model_guide_markdown(models, baselines),
         ASSETS / "decode-throughput.svg": _line_chart(

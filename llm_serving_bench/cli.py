@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from . import provenance
 from .client import InsecureTransportError, OpenAIClient, RequestResult
 from .metrics import metric_delta, parse_selected_metrics
 from .monitor import HostMonitor
@@ -72,7 +73,8 @@ def run_duration_requests(
 
 
 def execute(args: argparse.Namespace) -> dict[str, Any]:
-    suite = json.loads(Path(args.suite).read_text(encoding="utf-8"))
+    suite_bytes = Path(args.suite).read_bytes()
+    suite = json.loads(suite_bytes)
     api_key = os.environ.get(args.api_key_env) if args.api_key_env else None
     if args.api_key_env and not api_key:
         raise SystemExit("API-key environment variable is unset")
@@ -82,6 +84,7 @@ def execute(args: argparse.Namespace) -> dict[str, Any]:
     if args.model not in served:
         raise SystemExit(f"model {args.model!r} not present in /v1/models: {served}")
 
+    model = next(item for item in models["data"] if item["id"] == args.model)
     hosts = dict(_parse_mapping(item) for item in args.monitor_host)
     monitor = HostMonitor(hosts, interval=args.monitor_interval)
     factory = PromptFactory(client, seed=int(suite.get("seed", 20260829)))
@@ -90,6 +93,7 @@ def execute(args: argparse.Namespace) -> dict[str, Any]:
         "schema_version": 1, "label": args.label, "model": args.model,
         "server_label": args.server_label,
         "suite_name": suite.get("name", Path(args.suite).stem),
+        "provenance": provenance.capture(args, suite_bytes, model),
         "suite": suite, "started_at": started.isoformat(),
         "runner": {"python": platform.python_version(), "platform": platform.platform()},
         "server_metrics_before": parse_selected_metrics(client.metrics_text()),
@@ -202,6 +206,7 @@ def main(argv: list[str] | None = None) -> None:
         "--monitor-host", action="append", default=[], metavar="LABEL=SSH_TARGET"
     )
     parser.add_argument("--monitor-interval", type=float, default=5.0)
+    provenance.add_arguments(parser)
     args = parser.parse_args(argv)
 
     try:

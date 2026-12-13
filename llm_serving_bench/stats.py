@@ -64,6 +64,10 @@ def summarize(
         "completion_tokens_estimated_requests": sum(
             1 for r in successful if r.completion_tokens_source == "char_estimate"
         ),
+        "ttft_samples": len(ttfts),
+        "ttft_min_ms": _round(min(ttfts) * 1000 if ttfts else None, 2),
+        "ttft_max_ms": _round(max(ttfts) * 1000 if ttfts else None, 2),
+        "ttft_stdev_ms": _round(statistics.stdev(ttfts) * 1000 if len(ttfts) > 1 else None, 2),
         "ttft_mean_ms": _round(statistics.fmean(ttfts) * 1000 if ttfts else None, 2),
         "ttft_p50_ms": _round(percentile(ttfts, 50) * 1000 if ttfts else None, 2),
         "ttft_p95_ms": _round(percentile(ttfts, 95) * 1000 if ttfts else None, 2),

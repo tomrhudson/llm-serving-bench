@@ -172,7 +172,7 @@ capability results are omitted.
    `python3 -m unittest discover -s tests -v`.
 
 The generator validates report links and catalog IDs, then rewrites this page
-and the SVG assets deterministically. `--check` verifies that committed output
+and the SVG assets, plus the marked baseline list in the root README. `--check` verifies that committed output
 is current without changing files.
 
 ## Comparison limits

@@ -225,7 +225,10 @@ class ToolEvalImportTests(unittest.TestCase):
                 patch.object(importer, "RESULTS", results_dir),
                 patch.object(importer, "CATALOG", catalog_path),
             ):
-                for key, value in (("model", "wrong"), ("tool_eval_profile", dict(profile(), seed=99))):
+                for key, value in (
+                    ("model", "wrong"), ("tool_eval_profile", dict(profile(), seed=99)),
+                    ("serving_identity", {"checkpoint_revision": "a" * 40}),
+                ):
                     manifest_path = raw / "manifest.json"
                     original = manifest_path.read_text()
                     manifest_path.write_text(json.dumps({**json.loads(original), key: value}))

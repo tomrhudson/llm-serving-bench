@@ -12,6 +12,7 @@ Run from the repository root with Node 22.12 or newer.
 ```sh
 npm --prefix site ci
 ASTRO_TELEMETRY_DISABLED=1 npm --prefix site run build
+npm --prefix site test
 npm --prefix site run preview
 ```
 

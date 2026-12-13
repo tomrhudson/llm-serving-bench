@@ -68,7 +68,8 @@ class PromptFactory:
         return self._words(count, f"{self.seed}:unique:{key}") + suffix
 
     def shared_prompt(
-        self, group: str, target_tokens: int, seed_offset: int
+        self, group: str, target_tokens: int, seed_offset: int,
+        question: str = "summarize the preceding material.",
     ) -> str:
         key = (group, target_tokens)
         if key not in self._shared:
@@ -79,7 +80,7 @@ class PromptFactory:
             ) + suffix
         return (
             self._shared[key]
-            + f"\nRequest variant {seed_offset}: summarize the preceding material."
+            + f"\nRequest variant {seed_offset}: {question}"
         )
 
     def needle_prompt(
@@ -133,7 +134,14 @@ def prepare_requests(
             expected = str(scenario.get("passkey", "ORBIT-7319-CEDAR"))
             prompt = factory.needle_prompt(target, expected, index)
         elif mode == "shared":
-            prompt = factory.shared_prompt(group, target, index)
+            variant = int(scenario.get("variant_offset", 0)) + index
+            questions = scenario.get("questions")
+            if questions is None:
+                prompt = factory.shared_prompt(group, target, variant)
+            else:
+                if len(questions) != count:
+                    raise ValueError("shared workload needs one question per request")
+                prompt = factory.shared_prompt(group, target, variant, questions[index])
         else:
             prompt = factory.unique_prompt(target, f"{name}:{index}")
         requests.append(PreparedRequest(

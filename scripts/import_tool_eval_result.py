@@ -337,6 +337,13 @@ def import_result(
     )
     if baseline is None:
         raise ImportError(f"unknown baseline id: {baseline_id}")
+    revision = (manifest.get("serving_identity") or {}).get("checkpoint_revision")
+    pin = (baseline.get("checkpoint") or {}).get("revision")
+    if revision is not None and (
+        not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{7,40}", revision)
+        or not pin or not (revision.startswith(pin) or pin.startswith(revision))
+    ):
+        raise ImportError("served checkpoint revision does not match the publication baseline")
     model = next(
         (item for item in catalog.get("models", []) if item.get("id") == baseline.get("model_id")),
         None,

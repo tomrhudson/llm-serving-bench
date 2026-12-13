@@ -25,6 +25,7 @@ if str(ROOT) not in sys.path:
 
 from scripts import run_capability_benchmarks as capabilities
 from scripts import tool_evidence
+from llm_serving_bench import provenance
 
 
 class CombinedRunError(RuntimeError):
@@ -80,7 +81,7 @@ def validate_baseline(catalog_path: Path, baseline_id: str) -> None:
         raise CombinedRunError(f"unknown baseline id: {baseline_id}")
 
 
-def preflight_endpoint(base_url: str, model: str, api_key: str | None) -> None:
+def preflight_endpoint(base_url: str, model: str, api_key: str | None) -> dict[str, Any]:
     from llm_serving_bench.client import OpenAIClient
 
     client = OpenAIClient(base_url, model, api_key, timeout=30)
@@ -90,6 +91,7 @@ def preflight_endpoint(base_url: str, model: str, api_key: str | None) -> None:
         raise CombinedRunError(
             f"requested model is not present in /v1/models; available model count={len(served)}"
         )
+    return next(item for item in payload["data"] if item.get("id") == model)
 
 
 def serving_command(args: argparse.Namespace, output: Path) -> list[str]:
@@ -114,6 +116,9 @@ def serving_command(args: argparse.Namespace, output: Path) -> list[str]:
     ]
     if args.api_key_env:
         command.extend(["--api-key-env", args.api_key_env])
+    for key in ("checkpoint_revision", "runtime_image_digest"):
+        if value := getattr(args, key, None):
+            command.extend(["--" + key.replace("_", "-"), value])
     for mapping in args.monitor_host:
         command.extend(["--monitor-host", mapping])
     command.extend(["--monitor-interval", str(args.monitor_interval)])
@@ -250,6 +255,12 @@ def ensure_tool_eval(
 def _validate_serving_result(path: Path, args: argparse.Namespace) -> None:
     run = load_json(path)
     suite = load_json(args.suite)
+    provenance_fields = run.get("provenance", {})
+    if provenance_fields and provenance_fields.get("suite_sha256") != capabilities.sha256(args.suite):
+        raise CombinedRunError("serving suite changed during measurement")
+    for key, value in getattr(args, "observed_pins", {}).items():
+        if value and provenance_fields.get(key) != value:
+            raise CombinedRunError("serving provenance changed since preflight")
     scenarios = run.get("scenarios")
     if (run.get("model") != args.model or run.get("suite") != suite
             or not isinstance(scenarios, list) or not scenarios
@@ -488,7 +499,9 @@ def _serving_identity(args: argparse.Namespace) -> dict[str, str]:
     from llm_serving_bench.client import OpenAIClient
 
     endpoint = OpenAIClient(args.base_url, args.model).api_url
+    pins = {key: value for key, value in getattr(args, "observed_pins", {}).items() if value}
     return {
+        **pins,
         "endpoint_sha256": hashlib.sha256(endpoint.encode()).hexdigest(),
         "suite_sha256": capabilities.sha256(args.suite),
     }
@@ -532,7 +545,8 @@ def execute(args: argparse.Namespace) -> Path:
         if not api_key:
             raise CombinedRunError(f"API-key environment variable is unset: {args.api_key_env}")
     try:
-        preflight_endpoint(args.base_url, args.model, api_key)
+        selected = preflight_endpoint(args.base_url, args.model, api_key)
+        args.observed_pins = provenance.model_pins(args, selected)
     except CombinedRunError:
         raise
     except Exception as exc:
@@ -659,6 +673,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="Continue a failed private run after revalidating its serving and smoke evidence.",
     )
+    provenance.add_arguments(parser)
     return parser
 
 

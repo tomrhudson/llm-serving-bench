@@ -143,6 +143,30 @@ expose OpenAI chat completions and `/tokenize`. The client supports count-based
 tokenization and llama.cpp's native `content`/`tokens` API. Copy the JSON and
 adjust context lengths for models with smaller native windows.
 
+### Version 2 workload
+
+For new campaigns, pass `--suite configs/qwen-native-standard-v2.json`.
+Keep v1 for existing cohorts. V2 changes two measurements.
+
+- The 32K cold stage uses variants 0–3. The warm stage uses variants 4–7
+  with the same prefix and four different questions. The replay stage repeats the exact cold prompts.
+  V1's warm stage was an exact replay.
+- The 240K stage makes three serial requests with distinct seeded filler.
+  Together with the 12 canaries this produces 15 checks. Cache flush is
+  attempted before the stage. Three samples give a useful range but little
+  evidence about tail latency.
+
+The private report includes TTFT sample count, range, median and sample
+standard deviation. A single observation has no sample standard deviation.
+Record the suite name alongside published results and compare like workloads.
+
+The client hashes the exact suite file and records the harness Git revision
+when available. It reads `checkpoint_revision` and `runtime_image_digest`
+from the selected model entry when the server supplies those extensions.
+Otherwise use `--checkpoint-revision` and `--runtime-image-digest sha256:…`
+with verified values. Both CLIs accept these flags. Missing fields stay
+unknown and conflicting values stop the run.
+
 ## Fair comparisons
 
 - Run the client off-cluster over the same network path.
@@ -177,8 +201,8 @@ adjust context lengths for models with smaller native windows.
   in a longer reply. Passkey scenarios default to `contains`.
 - `per_request_decode_tps` is `(completion_tokens - 1) / (e2e - ttft)`, since
   the first token arrives at TTFT.
-- Unique and shared prompts are seeded from the suite seed plus the scenario
-  name and request index, so prompts never repeat across scenarios.
+- Unique prompts use the suite seed, scenario name and request index.
+  Shared prompts use the same group seed and a configurable variant offset.
 
 Runs made before these rules are not directly comparable on canary pass
 counts or per-request decode rate. The decode rate is slightly lower now, and
@@ -233,19 +257,39 @@ the upstream base model, and one community uncensored/abliterated alternative.
 Alternative checkpoints are discovery links only unless an individual report
 explicitly benchmarks them.
 
-- [GLM-5.3 Flash EXL3 4 bpw, TensorFold 1.3.0, DFlash2, P4, two DGX Sparks, native 1M context](results/2026-11-20-glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m.md) — current [MiaAI-Lab recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-DGX-Sparks-1104/tree/a691916c16b6287ebb79ef8ee37ea182b5240a29); 13/13 serving checks and the 240K passkey passed; the [three-trial tool evaluation](results/2026-11-20-glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m-tool-eval.md) scored 91.0 but failed the TC-51 safety gate in all three trials
-- [NVIDIA Nemotron 3.5 Bolt 74B-A9B 24GB, TensorFold, one DGX Spark, native 262K context](results/2026-10-17-nemotron35-bolt-tensorfold-262k.md) — served with [MiaAI-Lab's Bolt TensorFold recipe](https://github.com/MiaAI-Lab/Nemotron-3.5-Bolt-TensorFold-DGX-Spark/tree/6f61d7727ae3fac010f30e240799cc884d295f6e); complete tool-eval run with a failed safety gate
-- [Qwen3.8 27B MLX 4-bit, TensorFold, one DGX Spark, native 262K context, thinking off](results/2026-10-17-qwen38-27b-tensorfold-262k.md) — served with [MiaAI-Lab's Qwen3.8 27B TensorFold recipe](https://github.com/MiaAI-Lab/Qwen3.8-27B-DGX-Spark-TensorFold/tree/c11ff138871cf43d12898d79dbfa4dc952d17ca4); incomplete (98.6%) tool-eval run with a failed safety gate (TC-51)
-- [Qwen3.8 27B NVFP4, SGLang, one DGX Spark, native 262K context](results/2026-10-02-qwen38-27b-nvfp4-sglang-native-262k.md) — served with [MiaAI-Lab's single-Spark recipe](https://github.com/MiaAI-Lab/Qwen3.8-27B-SGLang-DGX-Spark/tree/5d2df792a2ca7e076cb80b8302f5349d492d6f54)
-- [Qwen3.8 27B Uncensored FP8, SGLang, one DGX Spark, native 262K context](results/2026-10-02-qwen38-27b-uncensored-fp8-sglang-native-262k.md) — derivative checkpoint on the same single-Spark recipe family
-- [DeepSeek V4 Flash 0731 EXL3/SparkInfer, one DGX Spark, 384K context](results/2026-10-02-deepseek-v4-flash-0731-sparkinfer-384k.md) — concurrency-1 lane with a documented benchmark-only dependency repair
-- [GLM-5.3 Flash NVFP4, vLLM, two DGX Sparks, native 262K context, low reasoning](results/2026-10-03-glm53-flash-nvfp4-vllm-native-262k-low-reasoning.md) — 13/13 standard checks with a documented runtime weight-scale warning
-- [Qwen3.8 Flash Next, NVIDIA NVFP4, FP8 KV, native 262K, 2200 MHz cap](results/2026-10-03-qwen38-mia-nvidia-fp8kv-native-262k-2200mhz.md) — sustained c8 throughput held at 196.70 tok/s with lower reported GPU-rail power and temperatures than the separate-day uncapped baseline
-- [GLM-5.3 Flash EXL3/TR3 4 bpw, TensorFold v0.6.0, two DGX Sparks, native 1M context](results/2026-10-01-glm53-flash-exl3-tensorfold-v060-1m.md) — served with [MiaAI-Lab's TensorFold recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-EXL3-2x-DGX-Sparks-TensorFold/tree/978b2252059069b3b4b84f0f7eeb73bc17f28d3f)
-- [GLM-5.3 Flash EXL3/TR3 4 bpw, refreshed recipe, two DGX Sparks, 850K context](results/2026-09-15-glm53-flash-exl3-tr3-4bpw-850k.md) — served with [MiaAI-Lab's refreshed two-Spark recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-EXL3-2x-DGX-Sparks/tree/a35eaab128233d215b2fc9ac261eddbad23c946d)
-- [DeepSeek V4.1 Flash EXL3 2.9 bpw, two DGX Sparks, native 600K context](results/2026-09-15-deepseek-v41-flash-exl3-2.9bpw-600k.md) — served with [MiaAI-Lab's DeepSeek V4.1 EXL3 recipe](https://github.com/MiaAI-Lab/DeepSeek-v4.1-Flash-EXL3-2x-DGX-Sparks/tree/979e68a62c90b24d928f5638596e0ceed90e9f34)
-- [Qwen3.8 Flash Next, updated MiaAI recipe, NVIDIA NVFP4, FP8 KV, native 262K](results/2026-09-07-qwen38-mia-nvidia-fp8kv-native-262k.md) — recipe `c2325b2`, compatible checkpoint revision pinned
-- [Qwen3.8-Flash-Next-NVFP4, MiaAI-Lab vLLM recipe, two DGX Sparks, 1M YaRN context, 2200 MHz cap](results/2026-09-03-qwen38-flash-next-vllm-mia-yarn-1m-2200mhz.md) — same exact recipe and model as the stock baseline, with a validated GPU clock cap on both ranks
-- [Qwen3.8-Flash-Next-NVFP4, MiaAI-Lab vLLM recipe, two DGX Sparks, 1M YaRN context](results/2026-08-31-qwen38-flash-next-vllm-mia-yarn-1m.md) — served with the exact [MiaAI-Lab dual-Spark recipe](https://github.com/MiaAI-Lab/Qwen3.8-Flash-Next-Dual-DGX-Sparks/tree/169fbad266f2791335a3102f0d3d625e7c295563)
-- [Qwen3.8-Flash-Next-NVFP4, two DGX Sparks, native 262K context](results/2026-08-29-qwen38-flash-next-nvfp4-native-262k.md) — served with the [Qwen3.8 Flash Next DGX Spark recipe](https://github.com/tomrhudson/qwen38-flash-next-dgx-spark-recipe/tree/main)
-- [GLM-5.3-Flash-EXL3, two DGX Sparks, native 1M context](results/2026-08-29-glm53-flash-exl3-native-1m.md) — served with [MiaAI-Lab's original two-Spark recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-EXL3-2x-DGX-Sparks/tree/79f10b91f84779b2b1ff2c9327b1a5847cd97f70)
+<!-- baselines:start -->
+
+- 2026-11-21 · [Inkling 2 Mini NVFP4 (vLLM, DSpark7, 1 Spark, 262K)](results/2026-11-21-inkling-2-mini-nvfp4-vllm-1spark-262k.md) · [Tool eval complete, safety failed](results/2026-11-21-inkling-2-mini-nvfp4-vllm-1spark-262k-tool-eval.md)
+- 2026-11-21 · [Qwen3.8-Flash-Next NVIDIA NVFP4 (vLLM 0.34.0, BF16 KV)](results/2026-11-21-qwen38-flash-next-nvfp4-vllm034-2x-262k.md) · [Tool eval complete, safety failed](results/2026-11-21-qwen38-flash-next-nvfp4-vllm034-2x-262k-tool-eval.md)
+- 2026-11-20 · [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, recipe a691916c)](results/2026-11-20-glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m.md) · [Tool eval complete, safety failed](results/2026-11-20-glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m-tool-eval.md)
+- 2026-11-08 · [Qwen3.8-Flash-Next FP4-Local QAD (TensorFold v1.1.4, 1 Spark, 262K, recipe 20e15e4)](results/2026-11-08-qwen38-flash-next-fp4-local-tensorfold-1spark-262k-20e15e4.md) · [Tool eval complete, safety failed](results/2026-11-08-qwen38-flash-next-fp4-local-tensorfold-1spark-262k-20e15e4-tool-eval.md)
+- 2026-11-08 · [NousResearch Arete-27B (SGLang, FP8 KV, 1 Spark, 262K)](results/2026-11-08-arete-27b-sglang-fp8kv-1spark-262k.md) · [Tool eval complete, safety passed](results/2026-11-08-arete-27b-sglang-fp8kv-1spark-262k-tool-eval.md)
+- 2026-11-08 · [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.1.9, DFlash2, recipe 13f2464)](results/2026-11-08-glm53-flash-exl3-tensorfold-1104-dflash2-2x-1m.md) · [Tool eval complete, safety failed](results/2026-11-08-glm53-flash-exl3-tensorfold-1104-dflash2-2x-1m-tool-eval.md)
+- 2026-10-25 · [DeepSeek V4.1 Flash 1017 EXL3-EAQ 2.9 bpw (TensorFold native, 2 Sparks TP=2, 262K, 4 streams, recipe 27741e17)](results/2026-10-25-deepseek-v41-flash-1017-exl3-eaq-tensorfold-2x-262k-27741e.md) · [Tool eval incomplete, safety passed](results/2026-10-25-deepseek-v41-flash-1017-exl3-eaq-tensorfold-2x-262k-27741e-tool-eval.md)
+- 2026-10-24 · [GLM-5.3 Flash EXL3 4 bpw (TensorFold v0.6.0, DFlash2, recipe 3fd60dfc)](results/2026-10-24-glm53-flash-exl3-tensorfold-v060-dflash2-2x-1m.md) · [Tool eval complete, safety failed](results/2026-10-24-glm53-flash-exl3-tensorfold-v060-dflash2-2x-1m-tool-eval.md)
+- 2026-10-24 · [Recursive Flint NVFP4 GGUF (llama.cpp b11856, -np 1, 1 Spark, 262K)](results/2026-10-24-flint-nvfp4-gguf-llamacpp-1x-262k.md) · [Tool eval complete, safety passed](results/2026-10-24-flint-nvfp4-gguf-llamacpp-1x-262k-tool-eval.md)
+- 2026-10-24 · [Qwen3.6-35B-A3B NVFP4 (vLLM GB10 + MiaAI-Lab patch, MTP 2, 1 Spark, 262K)](results/2026-10-24-qwen36-35b-a3b-nvfp4-vllm-mtp2-1x-262k.md) · [Tool eval complete, safety failed](results/2026-10-24-qwen36-35b-a3b-nvfp4-vllm-mtp2-1x-262k-tool-eval.md)
+- 2026-10-19 · [DeepSeek V4.1 Flash 1017 EXL3-EAQ 2.9 bpw (TensorFold native, 2 Sparks TP=2, 262K, 4 streams)](results/2026-10-19-deepseek-v41-flash-1017-exl3-eaq-tensorfold-2x-262k.md) · [Tool eval incomplete, safety passed](results/2026-10-19-deepseek-v41-flash-1017-exl3-eaq-tensorfold-2x-262k-tool-eval.md)
+- 2026-10-18 · [DeepSeek V4 Flash DSpark (Anemll DSpark vLLM 0.1.1, original July deployment, 2 Sparks TP=2, 1M, thinking off)](results/2026-10-18-deepseek-v4-flash-dspark-2x-orig-1m.md) · [Tool eval complete, safety passed](results/2026-10-18-deepseek-v4-flash-dspark-2x-orig-1m-tool-eval.md)
+- 2026-10-18 · [Nemotron 3.5 Super VL 120B-A12B NVFP4 (vLLM + DFlash LiLiCorr, 1 Spark, 1M, thinking off)](results/2026-10-18-nemotron35-super-vl-nvfp4-vllm-dflash-1m.md) · [Tool eval complete, safety failed](results/2026-10-18-nemotron35-super-vl-nvfp4-vllm-dflash-1m-tool-eval.md)
+- 2026-10-18 · [Qwen3.8-Flash-Next FP4-Local QAD (TensorFold, 1 Spark, native 262K, thinking off)](results/2026-10-18-qwen38-flash-next-fp4-local-tensorfold-1spark-262k.md) · [Tool eval incomplete, safety passed](results/2026-10-18-qwen38-flash-next-fp4-local-tensorfold-1spark-262k-tool-eval.md)
+- 2026-10-18 · [DeepSeek V4 Flash Vision-Exp (Anemll vLLM DSpark, TP=2, 1M, thinking off)](results/2026-10-18-deepseek-v4-flash-vision-exp-dspark-2x-1m.md) · [Tool eval complete, safety failed](results/2026-10-18-deepseek-v4-flash-vision-exp-dspark-2x-1m-tool-eval.md)
+- 2026-10-18 · [MiniCPM-V 4.7 35B-A3B EXL3 6.08bpw (ExLlamaV3, native 262K, thinking off)](results/2026-10-18-minicpm-v47-exl3-262k.md) · [Tool eval incomplete, safety failed](results/2026-10-18-minicpm-v47-exl3-262k-tool-eval.md)
+- 2026-10-17 · [Qwen3.8 27B MLX 4-bit (TensorFold, native 262K, thinking off)](results/2026-10-17-qwen38-27b-tensorfold-262k.md) · [Tool eval incomplete, safety failed](results/2026-10-17-qwen38-27b-tensorfold-262k-tool-eval.md)
+- 2026-10-17 · [Nemotron 3.5 Bolt 74B-A9B 24GB (TensorFold, native 262K)](results/2026-10-17-nemotron35-bolt-tensorfold-262k.md) · [Tool eval complete, safety failed](results/2026-10-17-nemotron35-bolt-tensorfold-262k-tool-eval.md)
+- 2026-10-08 · [Qwen3.8-Flash-Next NVIDIA NVFP4 (TensorFold, 1M YaRN)](results/2026-10-08-qwen38-flash-next-nvfp4-tensorfold-1m.md) · [Tool eval incomplete, safety passed](results/2026-11-21-qwen38-flash-next-nvfp4-tensorfold-tool-eval.md)
+- 2026-10-03 · [Qwen3.8-Flash-Next NVIDIA NVFP4 (Mia vLLM, FP8 KV, 2200 MHz)](results/2026-10-03-qwen38-mia-nvidia-fp8kv-native-262k-2200mhz.md)
+- 2026-10-03 · [GLM-5.3 Flash NVFP4 (vLLM, low reasoning)](results/2026-10-03-glm53-flash-nvfp4-vllm-native-262k-low-reasoning.md)
+- 2026-10-02 · [Qwen3.8 27B NVFP4 (SGLang)](results/2026-10-02-qwen38-27b-nvfp4-sglang-native-262k.md)
+- 2026-10-02 · [Qwen3.8 27B Uncensored FP8 (SGLang)](results/2026-10-02-qwen38-27b-uncensored-fp8-sglang-native-262k.md)
+- 2026-10-02 · [DeepSeek V4 Flash 0731 EXL3/SparkInfer](results/2026-10-02-deepseek-v4-flash-0731-sparkinfer-384k.md)
+- 2026-10-01 · [GLM-5.3 Flash EXL3/TR3 4 bpw (TensorFold v0.6.0)](results/2026-10-01-glm53-flash-exl3-tensorfold-v060-1m.md)
+- 2026-09-15 · [GLM-5.3 Flash EXL3/TR3 4 bpw (refreshed recipe)](results/2026-09-15-glm53-flash-exl3-tr3-4bpw-850k.md)
+- 2026-09-15 · [DeepSeek V4.1 Flash EXL3 2.9 bpw](results/2026-09-15-deepseek-v41-flash-exl3-2.9bpw-600k.md)
+- 2026-09-07 · [Qwen3.8-Flash-Next NVIDIA NVFP4 (Mia vLLM, FP8 KV)](results/2026-09-07-qwen38-mia-nvidia-fp8kv-native-262k.md)
+- 2026-09-03 · [Qwen3.8-Flash-Next-NVFP4 (Mia vLLM, 2200 MHz)](results/2026-09-03-qwen38-flash-next-vllm-mia-yarn-1m-2200mhz.md)
+- 2026-08-31 · [Qwen3.8-Flash-Next-NVFP4 (Mia vLLM)](results/2026-08-31-qwen38-flash-next-vllm-mia-yarn-1m.md)
+- 2026-08-29 · [Qwen3.8-Flash-Next-NVFP4](results/2026-08-29-qwen38-flash-next-nvfp4-native-262k.md)
+- 2026-08-29 · [GLM-5.3-Flash-EXL3](results/2026-08-29-glm53-flash-exl3-native-1m.md)
+
+<!-- baselines:end -->

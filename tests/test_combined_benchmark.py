@@ -115,6 +115,17 @@ class CombinedBenchmarkTests(unittest.TestCase):
                 with self.assertRaises(combined.CombinedRunError):
                     combined._validate_serving_result(path, self.args)
 
+    def test_changed_endpoint_pin_rejects_prior_measurement(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "serving.json"
+            run = self.serving_fixture(path.parent)
+            run["provenance"] = {"suite_sha256": capabilities.sha256(self.args.suite),
+                                 "checkpoint_revision": "a" * 40}
+            path.write_text(json.dumps(run))
+            self.args.observed_pins = {"checkpoint_revision": "b" * 40}
+            with self.assertRaisesRegex(combined.CombinedRunError, "provenance"):
+                combined._validate_serving_result(path, self.args)
+
     def test_model_mismatch_aborts_preflight(self) -> None:
         with patch("llm_serving_bench.client.OpenAIClient") as client:
             client.return_value.models.return_value = {

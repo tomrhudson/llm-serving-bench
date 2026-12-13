@@ -31,6 +31,18 @@ def markdown_report(run: dict[str, Any]) -> str:
                 errors=summary["failed_requests"], checks=checks,
             )
         )
+    lines.extend(["", "## Time to first token", "",
+                  "| Scenario | Samples | Min ms | Median ms | Max ms | Sample SD ms |",
+                  "|---|---:|---:|---:|---:|---:|"])
+    for scenario in run["scenarios"]:
+        summary = scenario["summary"]
+        values = [_fmt(summary.get(key)) for key in (
+            "ttft_samples", "ttft_min_ms", "ttft_p50_ms", "ttft_max_ms", "ttft_stdev_ms"
+        )]
+        lines.append(f"| {scenario['config']['name']} | " + " | ".join(values) + " |")
+    lines.extend(["", "## Reproducibility", ""])
+    for key, value in run.get("provenance", {}).items():
+        lines.append(f"- `{key}` = `{_fmt(value)}`")
     lines.extend(["", "## Capacity snapshot", ""])
     for key, value in sorted(run.get("server_metrics_after", {}).items()):
         lines.append(f"- `{key}`: `{value}`")

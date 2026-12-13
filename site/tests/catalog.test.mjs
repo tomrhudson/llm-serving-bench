@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { comparisonPath } from '../src/lib/comparison.js';
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const { baselines } = JSON.parse(read('../../results/catalog.json'));
+const passkey = b => b.prefill.find(row => row.input_tokens === 245760);
+const number = value => value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+test('comparison templates and detail pages agree with every baseline', () => {
+  const html = read('../dist/compare/index.html');
+  const columns = new Map([...html.matchAll(/<template data-comparison-template="([^"]+)">([\s\S]*?)<\/template>/g)]
+    .map(([, id, column]) => [id, [...column.matchAll(/<div>([\s\S]*?)<\/div>/g)].map(m => m[1])]));
+  assert.equal(columns.size, baselines.length);
+  for (const b of baselines) {
+    const cells = columns.get(b.id);
+    assert.equal(cells.length, 12, b.id);
+    assert.ok(cells[0].includes(`href="/models/${b.id}/"`));
+    const point = passkey(b);
+    assert.equal(cells[9], point ? `${number(point.ttft_p95_seconds)} s` : 'Unavailable', b.id);
+    const page = read(`../dist/models/${b.id}/index.html`);
+    assert.equal(page.includes('245,760 input tokens'), Boolean(point), b.id);
+    if (point) assert.ok(page.includes(`<td>${number(point.input_tps)}</td><td>${number(point.ttft_p95_seconds)}</td>`), b.id);
+    if (b.tool_eval) {
+      assert.ok(cells[10].includes(`>${b.tool_eval.status}</span>`), b.id);
+      assert.ok(cells[11].includes(b.tool_eval.safety_passed ? '>passed</span>' : '>failed</span>'), b.id);
+    }
+  }
+});
+
+test('240K rankings include the fastest passed configuration per family and hardware filter', () => {
+  const section = read('../dist/summary/index.html').split('id="long-context-prefill"')[1].split('</section>')[0];
+  for (const count of ['', '1', '2']) {
+    const ranked = baselines.filter(b => b.hardware.startsWith(count) && b.passkey_status === 'passed')
+      .sort((a, b) => passkey(a).ttft_p95_seconds - passkey(b).ttft_p95_seconds
+        || b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+    const expected = ranked.filter((b, i) => ranked.findIndex(x => x.model_id === b.model_id) === i).slice(0, 5);
+    const marker = count ? `data-ranking-sparks="${count}"` : 'data-ranking-sparks>';
+    const list = section.split(marker)[1].split('</ol>')[0];
+    const actual = [...list.matchAll(/class="summary-model" href="\/models\/([^/]+)\//g)].map(m => m[1]);
+    assert.deepEqual(actual, expected.map(b => b.id));
+    assert.deepEqual([...list.matchAll(/<strong>([\d.,]+)<\/strong>/g)].map(m => m[1]),
+      expected.map(b => number(passkey(b).ttft_p95_seconds)));
+  }
+});
+
+test('comparison links round-trip selected IDs in order', () => {
+  const ids = baselines.slice(0, 3).map(b => b.id);
+  const url = new URL(comparisonPath(ids), 'https://example.test');
+  assert.equal(url.pathname, '/compare/');
+  assert.deepEqual(url.searchParams.getAll('config'), ids);
+});
