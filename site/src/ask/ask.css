@@ -9,12 +9,52 @@
 .switches { display: inline-flex; gap: .25rem; padding: .2rem; border-radius: .8rem; background: var(--surface-secondary); }
 .switches button { padding: .52rem .9rem; border: 0; font-weight: 620; background: transparent; color: var(--muted); border-radius: .6rem; cursor: pointer; }
 .switches button[aria-pressed=true] { color: var(--accent-soft-foreground); background: var(--surface); box-shadow: var(--panel-shadow); }
-.advisor { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); margin-top: 1rem; }
-.advisor label { display: grid; gap: .35rem; font-size: .87rem; font-weight: 600; }
+.advisor { display: grid; gap: 1.15rem; margin-top: 1.25rem; font-size: .92rem; }
+.advisor fieldset { min-width: 0; }
+.advisor legend { font-weight: 650; margin-bottom: .45rem; }
+.hardware-options, .workload-options, .advisor-filters {
+  display: grid; gap: .6rem; grid-template-columns: repeat(5,minmax(0,1fr));
+}
+.hardware-options { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.advisor label { font-weight: 600; }
+.advisor :is(.hardware-options,.workload-options) label {
+  display: flex; align-items: center; gap: .55rem; cursor: pointer;
+  border: 1px solid var(--border); border-radius: .9rem; min-height: 2.8rem;
+  background: var(--surface); padding: .7rem .85rem; box-shadow: var(--panel-shadow);
+}
+.advisor label:hover, .advisor label:has(:checked) { border-color: var(--accent); }
+.advisor label:has(:checked) { color: var(--accent-soft-foreground); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.advisor label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+.advisor input { accent-color: var(--accent); width: 1rem; height: 1rem; margin: 0; flex-shrink: 0; }
+.workload-options small { display: block; font-weight: 460; font-size: .8rem; color: var(--muted); }
+.advisor details { border-block: 1px solid var(--border); }
+.advisor summary { color: var(--accent); cursor: pointer; font-weight: 620; padding-block: .75rem; width: fit-content; }
+.advisor-filters { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; }
+.advisor-filters label { display: grid; gap: .35rem; font-size: .87rem; min-width: 0; }
 .advisor select { width: 100%; font-size: 1rem; font-weight: 450; }
-.advisor .button { grid-column: 1/-1; justify-self: start; }
+.advisor details .note { margin-bottom: 1rem; }
+.advisor-actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.advisor-actions p { font-weight: 550; color: var(--muted); }
+@media (max-width: 68rem) {
+  .workload-options { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .advisor-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 43rem) {
+  .ask-mast .wrap { padding-block: 1.15rem; }
+  .ask-mast .switches { margin-top: .9rem; }
+  .ask-mast:has(.advisor) .hero-lead { display: none; }
+  .ask-mast .switches button { padding-inline: .6rem; }
+  .advisor { gap: .85rem; }
+  .hardware-options, .workload-options { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .45rem; }
+  .advisor :is(.hardware-options,.workload-options) label { padding: .55rem; gap: .4rem; font-size: .86rem; }
+  .workload-options label:last-child { grid-column: 1/-1; }
+  .workload-options small { font-size: .77rem; }
+  .advisor-filters { grid-template-columns: minmax(0,1fr); }
+  .advisor-actions p { width: 100%; font-size: .85rem; }
+  .advisor-actions .button--primary { flex: 1; }
+}
 .ask-body { padding-block: 2rem 4rem; }
-.ask-body .answers { outline: none; overflow-wrap: anywhere; }
+.ask-body .answers { outline: none; overflow-wrap: anywhere; scroll-margin-top: 1rem; }
 .ask-body .card { padding: clamp(1rem,2vw,1.5rem); min-width: 0; }
 .examples h2 { font-size: 1.35rem; margin-bottom: 1.2rem; }
 .examples > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,19rem), 1fr)); gap: .8rem; }
@@ -47,4 +87,7 @@
 .pick-card p, .pick-tools { font-size: .9rem; }
 .pick-tools:last-child { margin-top: auto; }
 .ask-body .no-result { align-items: start; gap: 1rem; margin-top: 1rem; }
-.ask-body .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:is(.advisor, .ask-body) .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 35rem) {
+  .bar-grid { min-width: calc(var(--groups) * 3rem); gap: .15rem; font-size: .75rem; }
+}

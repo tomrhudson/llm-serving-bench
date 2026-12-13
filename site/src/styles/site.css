@@ -144,12 +144,36 @@ option { color: var(--foreground); background: var(--surface); }
 .sample .kicker { margin: 0 0 .15rem; }
 .sample figcaption a { font-size: clamp(1.25rem, 2.5vw, 1.7rem); font-weight: 690; color: var(--foreground); letter-spacing: -.035em; line-height: 1.15; }
 .sample > .card-status { margin-top: .85rem; }
-.sample-rows { display: grid; margin-top: 1.2rem; gap: .55rem; font: 560 .875rem / 1.4 var(--mono); font-variant-numeric: tabular-nums; }
+.sweep-heading { display: flex; justify-content: space-between; margin: 1.1rem 0 .55rem; font-weight: 580; font-size: .82rem; color: var(--muted); }
+.sample-rows { display: grid; gap: .55rem; font: 560 .875rem / 1.4 var(--mono); font-variant-numeric: tabular-nums; }
 .sample-rows div { display: grid; align-items: center; grid-template-columns: 2.15rem 1fr; gap: .5rem; }
 .sample-rows dt { color: var(--muted); }
 .sample-rows dd { display: grid; grid-template-columns: 1fr 3.6rem; align-items: center; gap: .65rem; margin: 0; text-align: right; }
 .track { height: .58rem; background: var(--surface-secondary); border-radius: 1rem; }
 .track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--chart-fill), var(--accent)); }
+.peak-row :is(dt,dd) { color: var(--accent); font-weight: 720; }
+.peak-row .track span { position: relative; }
+.peak-row .track span::after {
+  content: ""; position: absolute; right: 0; top: 50%; translate: 50% -50%;
+  width: .88rem; height: .88rem; border-radius: 50%; background: var(--accent);
+  border: 2px solid var(--surface); box-shadow: 0 0 0 2px var(--accent-soft-foreground);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sweep-waiting .track span { transform: scaleX(0); }
+  .sweep-visible .track span {
+    transform-origin: left;
+    animation: decode-sweep 680ms cubic-bezier(.2,.78,.25,1) var(--delay) backwards;
+  }
+  @keyframes decode-sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .hero .button { transition: translate 150ms ease, box-shadow 150ms ease, background-color 150ms ease; }
+  @media (hover: hover) {
+    .hero .button:hover { translate: 0 -2px; box-shadow: 0 5px 12px var(--hero-grid-line), inset 0 0 0 1px var(--accent); }
+  }
+  .hero .button:active { translate: 0 1px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero .button { transition: none; transform: none; scale: none; }
+}
 .sample-unit { font-size: .875rem; color: var(--muted); margin-top: 1rem; padding-top: .85rem; border-top: 1px solid var(--border); }
 .sample > .button { margin-top: .85rem; }
 

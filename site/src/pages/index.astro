@@ -28,7 +28,7 @@ const maxRate = Math.max(1, ...measuredDecode.map((row) => row.output_tps));
           <input aria-label="Ask Spark Bench" placeholder="Which model fits one Spark?" maxlength="300" />
           <button type="submit" class="button button--primary">Ask Spark Bench</button>
         </form>
-        <p class="home-disclosure">Questions go to Cloudflare Workers AI. Omit private details.</p>
+        <p class="home-disclosure">Questions go to Cloudflare Workers AI. Omit private details or <a href="/ask/#advisor">use the local model advisor</a>.</p>
         <div class="actions">
           <a class="button button--outline button--lg" href="/models/">Browse the model catalog</a>
           <a class="button button--outline button--lg" href="#workloads">Choose by workload</a>
@@ -42,15 +42,19 @@ const maxRate = Math.max(1, ...measuredDecode.map((row) => row.output_tps));
             <span>{latest.sparks}× DGX Spark · {latest.runtime} · Decode sweep</span>
           </figcaption>
           <EvaluationBadges config={latest} />
+          <div class="sweep-heading">
+            <span>Concurrency</span><span>Output tok/s</span>
+          </div>
           <dl class="sample-rows">
-            {measuredDecode.map((row) => (
-              <div>
+            {measuredDecode.map((row, index) => (
+              <div class:list={{ 'peak-row': row.output_tps === maxRate }} style={`--delay:${index * 75}ms`}>
                 <dt>c{row.concurrency}</dt>
-                <dd><span class="track" aria-hidden="true"><span style={`width:${row.output_tps / maxRate * 100}%`}></span></span>{rate(row.output_tps)}</dd>
+                <dd><span class="track" aria-hidden="true"><span style={`width:${row.output_tps / maxRate * 100}%`}></span></span>
+                  <span>{rate(row.output_tps)}</span></dd>
               </div>
             ))}
           </dl>
-          <p class="sample-unit">Aggregate output tok/s by concurrency · {decodeWorkload}</p>
+          <p class="sample-unit">Aggregate throughput · {decodeWorkload}</p>
           <InstallModelButton config={latest} />
         </figure>
       )}
@@ -102,6 +106,20 @@ const maxRate = Math.max(1, ...measuredDecode.map((row) => row.output_tps));
 </Layout>
 
 <script>
+  const sweep = document.querySelector('.sample-rows');
+  if (sweep && 'IntersectionObserver' in window && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio < 0.25) {
+        sweep.classList.add('sweep-waiting');
+        return;
+      }
+      sweep.classList.remove('sweep-waiting');
+      sweep.classList.add('sweep-visible');
+      observer.disconnect();
+    }, { threshold: 0.25 });
+    observer.observe(sweep);
+  }
+
   const form = document.querySelector<HTMLFormElement>('.home-question')!;
   form.addEventListener('submit', () => {
     try {

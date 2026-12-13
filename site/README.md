@@ -42,6 +42,16 @@ prompt uses the report and model card.
 
 ## Ask Spark Bench
 
+The home chart animates once as its rows enter the viewport. Reduced motion
+and browsers without an intersection observer use the static chart. The
+numeric results always display the original measurements.
+
+Open `/ask/#advisor` to choose hardware and workload directly. More filters
+holds the optional constraints. Agent workloads default to requiring a passed
+tool safety gate, and long documents default to verified 240K retrieval.
+Workload defaults follow the current choice. Explicit filters persist until
+changed or reset. The match count uses the same ranking as the results.
+
 The home form transfers a question to `/ask/` once through session storage.
 The React island on that page submits up to 300 characters to the same-origin
 `POST /api/ask` Pages Function. Cloudflare Workers AI classifies the question.

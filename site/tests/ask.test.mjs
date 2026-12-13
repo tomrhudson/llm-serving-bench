@@ -1,3 +1,4 @@
+import { advisorQuery, changeChoice, defaults } from '../src/ask/advisor.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -98,4 +99,22 @@ test('Pages function validates origin, bounds requests, caches only validated in
   for (let i = 0; i < 4; i++) assert.equal((await post('q' + i, env)).status, 200);
   assert.equal((await post('limit', env)).status, 429);
   assert.equal((await post('hello', env)).status, 200);
+});
+
+test('advisor workload defaults, explicit requirements and reset stay consistent', () => {
+  const agents = changeChoice(defaults, 'metric', 'tools');
+  assert.equal(advisorQuery(agents).gate, 'passed');
+  const documents = changeChoice(agents, 'metric', 'context');
+  assert.equal(advisorQuery(documents).gate, 'any');
+  assert.equal(advisorQuery(documents).retrieval, 'passed');
+  const chat = changeChoice(documents, 'metric', 'speed');
+  assert.deepEqual(advisorQuery(chat), advisorQuery(defaults));
+  const explicit = changeChoice(agents, 'gate', 'passed');
+  assert.equal(advisorQuery(changeChoice(explicit, 'metric', 'peak')).gate, 'passed');
+  const speed = changeChoice(defaults, 'priority', 'speed');
+  assert.equal(advisorQuery(speed).users, 1);
+  assert.equal(advisorQuery(changeChoice(speed, 'users', '8')).metric, 'peak');
+  const noMatches = { ...agents, window: '1000000', hardware: 'one', retrieval: 'passed' };
+  assert.equal(rank(catalog.map(b => ({ ...b, configuredTokens: 262144 })), advisorQuery(noMatches)).length, 0);
+  assert.ok(rank(catalog, advisorQuery(defaults)).length);
 });
