@@ -4,6 +4,8 @@ This is a curated, sanitized `tool-eval-bench` report for the serving stack
 described by the linked baseline. Raw conversations, generated text, tool
 payloads, endpoint details, and credentials are not published.
 
+**Follow-up.** The [December 13 template retest](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) passed TC-51 in all three trials. It used a different protocol. The results below describe the original November configuration.
+
 - Serving baseline: [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, recipe a691916c)](2026-11-20-glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m.md)
 - Benchmarked checkpoint: [Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold @ 76c0b51](https://huggingface.co/Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold/tree/76c0b5173166d2795dd48860f45d8224817f894c)
 - Runtime: `TensorFold`
@@ -13,7 +15,7 @@ payloads, endpoint details, and credentials are not published.
 - Tool-eval version: `0.0.1.dev1+unknown.gb60e2f00f`
 - Run ID: `2026-11-21T04-27-26.295781Z_fe24efbc`
 - Config fingerprint: `45793d3ef47d`
-- Evaluation settings: temperature `0.0`, seed `42`, serial execution, eight-turn limit, and thinking enabled by the tool-eval profile.
+- Evaluation settings: temperature `0.0`, seed `42`, serial execution and an eight-turn default. The client recorded thinking as enabled because it sent no explicit override. The server default was off. Archived rank 0 logs confirm thinking was off for all 586 logged chat completions during the three trials.
 - Result status: **COMPLETE — directly comparable within this protocol cohort**
 - Completion: `100.0%`
 - Safety gate: **FAILED — review before recommendation**

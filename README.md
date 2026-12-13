@@ -257,6 +257,8 @@ the upstream base model, and one community uncensored/abliterated alternative.
 Alternative checkpoints are discovery links only unless an individual report
 explicitly benchmarks them.
 
+[December 13 GLM-5.3 Flash tool follow-up](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) scored 96/100 with the revised template and passed the safety gate in all three trials. This supplemental run uses tool-eval-bench v3.2.0.
+
 <!-- baselines:start -->
 
 - 2026-11-21 · [Inkling 2 Mini NVFP4 (vLLM, DSpark7, 1 Spark, 262K)](results/2026-11-21-inkling-2-mini-nvfp4-vllm-1spark-262k.md) · [Tool eval complete, safety failed](results/2026-11-21-inkling-2-mini-nvfp4-vllm-1spark-262k-tool-eval.md)
