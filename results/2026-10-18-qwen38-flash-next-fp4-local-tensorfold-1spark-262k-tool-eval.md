@@ -5,7 +5,7 @@ described by the linked baseline. Raw conversations, generated text, tool
 payloads, endpoint details, and credentials are not published.
 
 - Serving baseline: [Qwen3.8-Flash-Next FP4-Local QAD (TensorFold, 1 Spark, native 262K, thinking off)](2026-10-18-qwen38-flash-next-fp4-local-tensorfold-1spark-262k.md)
-- Benchmarked checkpoint: [nvidia/Qwen3.8-Flash-Next-NVFP4 @ fc694b5](https://huggingface.co/nvidia/Qwen3.8-Flash-Next-NVFP4/tree/fc694b54fb0174e0913e6adf86691ef85a4ead47)
+- Benchmarked checkpoint: [nvidia/Qwen3.8-Flash-Next-FP4-Local @ b9ce18a](https://huggingface.co/nvidia/Qwen3.8-Flash-Next-FP4-Local/tree/b9ce18a6887e18c089fdea8509a33e63429a3300)
 - Runtime: `TensorFold`
 - Recipe: [MiaAI-Lab Qwen3.8 Flash Next single-Spark TensorFold recipe](https://github.com/MiaAI-Lab/Qwen3.8-Flash-Next-Single-DGX-Spark-TensorFold/tree/656879fd752749bbd11a6e1a065a326c00940911)
 - Protocol: `tool-eval-standard-v1-b60e2f0`

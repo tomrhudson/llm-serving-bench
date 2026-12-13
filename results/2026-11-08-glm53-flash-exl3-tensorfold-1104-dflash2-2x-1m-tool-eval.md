@@ -5,7 +5,7 @@ described by the linked baseline. Raw conversations, generated text, tool
 payloads, endpoint details, and credentials are not published.
 
 - Serving baseline: [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.1.9, DFlash2, recipe 13f2464)](2026-11-08-glm53-flash-exl3-tensorfold-1104-dflash2-2x-1m.md)
-- Benchmarked checkpoint: [Mia-AiLab/GLM-5.3-Flash-EXL3-TR3-4bpw @ 9eaebb7](https://huggingface.co/Mia-AiLab/GLM-5.3-Flash-EXL3-TR3-4bpw/tree/9eaebb7c4e96d983dcd538e18624622ba5b820a8)
+- Benchmarked checkpoint: [Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold @ 76c0b51](https://huggingface.co/Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold/tree/76c0b5173166d2795dd48860f45d8224817f894c)
 - Runtime: `TensorFold`
 - Recipe: [MiaAI-Lab GLM-5.3 Flash 1104 recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-DGX-Sparks-1104/tree/13f2464ee84ab2b5dabf0bb264d1144b02cf5fb7)
 - Protocol: `tool-eval-standard-v1-b60e2f0`

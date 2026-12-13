@@ -22,6 +22,17 @@ COLORS = ["#2563eb", "#dc2626", "#059669", "#9333ea", "#ea580c", "#0891b2", "#4f
 DASHES = ["", "8 5", "3 4", "12 4 3 4"]
 
 
+PASSKEY_TOKENS = 245760
+
+
+def _passkey(baseline):
+    points = [row for row in baseline["prefill"] if row["input_tokens"] == PASSKEY_TOKENS]
+    status = baseline["passkey_status"]
+    if status not in {"passed", "failed", "not_run"} or len(points) != int(status != "not_run"):
+        raise ValueError(f"{baseline['id']} inconsistent 240K passkey measurement")
+    return points[0] if points else None
+
+
 def _load_catalog() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     data = json.loads(CATALOG.read_text())
     if data.get("schema_version") != 6:
@@ -56,7 +67,7 @@ def _load_catalog() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     required = {
         "id", "model_id", "label", "chart_label", "date", "report", "hardware", "runtime",
         "context_tokens", "recipe_credit", "recommendation", "decode", "prefill",
-        "prefix", "soak", "quality",
+        "prefix", "soak", "quality", "checkpoint", "passkey_status",
     }
     seen: set[str] = set()
     for baseline in baselines:
@@ -72,6 +83,18 @@ def _load_catalog() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
             )
         if not (RESULTS / baseline["report"]).is_file():
             raise ValueError(f"missing report: {baseline['report']}")
+        _passkey(baseline)
+        checkpoint = baseline["checkpoint"]
+        if not {"repository", "revision", "quantization"} <= checkpoint.keys():
+            raise ValueError(f"{baseline['id']} missing checkpoint metadata")
+        if baseline.get("tool_eval"):
+            repo, rev = checkpoint["repository"], checkpoint["revision"]
+            tool_report = (RESULTS / baseline["tool_eval"]["report"]).read_text()
+            source = f"https://huggingface.co/{repo}/tree/{rev}"
+            line = next((line for line in tool_report.splitlines()
+                         if line.startswith("- Benchmarked checkpoint:")), "")
+            if not repo or not rev or f"({source})" not in line:
+                raise ValueError(f"{baseline['id']} tool report checkpoint mismatch")
         _validate_tool_eval(baseline)
         _validate_external_evals(baseline)
         if not baseline["decode"] and (
@@ -557,11 +580,12 @@ def _summary_markdown(
         if item["decode"]:
             peak = max(item["decode"], key=lambda point: point["output_tps"])
             c1 = next(point for point in item["decode"] if point["concurrency"] == 1)
-            long_context = max(item["prefill"], key=lambda point: point["input_tokens"])
+            point = _passkey(item)
+            latency = f'{point["ttft_p95_seconds"]:.2f}s' if point else "—"
             quality = item["quality"]
             serving_columns = (
                 f'{peak["output_tps"]:.2f} @ c{peak["concurrency"]} | '
-                f'{c1["ttft_p95_seconds"]:.2f}s | {long_context["ttft_p95_seconds"]:.2f}s | '
+                f'{c1["ttft_p95_seconds"]:.2f}s | {latency} | '
                 f'{item["soak"]["output_tps"]:.2f} | {quality["passed"]}/{quality["total"]}'
             )
         tool_signal = _tool_eval_signal(item)
@@ -616,13 +640,12 @@ Last updated: {newest} · Published baselines: {len(baselines)}
 
 ## At a glance
 
-| Model | Hardware / runtime | Configured context | Peak decode tok/s | c1 TTFT p95 | Longest-context TTFT p95 | Soak tok/s | Canaries | Tool use | Recommended concurrency | Recipe credit |
+| Model | Hardware / runtime | Configured context | Peak decode tok/s | c1 TTFT p95 | 240K passkey TTFT p95 | Soak tok/s | Canaries | Tool use | Recommended concurrency | Recipe credit |
 |---|---|---:|---:|---:|---:|---:|---:|---|---|---|
 {chr(10).join(rows)}
 
 Peak decode throughput is useful for batch capacity; c1 TTFT is the better
-interactive-latency signal. The longest-context column uses the largest shared
-prefill scenario available in the standard suite (currently 240K tokens).
+interactive-latency signal. The 240K column uses only the 245,760-token passkey workload.
 A dash in a serving column indicates an unmeasured result.
 
 ## Model checkpoints
@@ -686,7 +709,10 @@ capability results are omitted.
 
 ## Adding another baseline
 
-1. Run `scripts/run_combined_benchmark.py` against an already-live direct endpoint
+1. Record the baseline checkpoint repository, revision, quantization and any
+   drafter in `catalog.json`. Use null for undocumented historical fields.
+   Set `passkey_status` to `passed`, `failed` or `not_run` and include a 245760
+   prefill point only for measured runs. Run `scripts/run_combined_benchmark.py` against an already-live direct endpoint
    with the matching serving suite and catalog baseline ID.
 2. Import the allowlisted tool summary with `scripts/import_tool_eval_result.py`;
    keep `.bench-runs/`, raw JSON, SQLite data, traces, and generated text private.

@@ -9,6 +9,22 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ResultsSummaryTests(unittest.TestCase):
+    def test_passkey_latency_never_substitutes_shorter_prompts(self):
+        from scripts.generate_results_summary import _load_catalog, _passkey
+
+        _, rows = _load_catalog()
+        summary = (ROOT / "results/README.md").read_text().splitlines()
+        for item in rows:
+            if not item["decode"]:
+                continue
+            line = next(line for line in summary if f']({item["report"]}) |' in line)
+            point = _passkey(item)
+            expected = f'{point["ttft_p95_seconds"]:.2f}s' if point else "—"
+            self.assertEqual(line.split("|")[6].strip(), expected, item["id"])
+        with self.assertRaises(ValueError):
+            _passkey({"id": "short", "passkey_status": "passed",
+                      "prefill": [{"input_tokens": 131072}]})
+
     def test_generated_results_summary_is_current(self) -> None:
         completed = subprocess.run(
             [sys.executable, "scripts/generate_results_summary.py", "--check"],

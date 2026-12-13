@@ -17,7 +17,8 @@ npm --prefix site run preview
 
 Update the catalog and curated reports through the existing results workflow.
 The site reads the structured measurements from the catalog and extracts
-provenance and passkey evidence from the serving reports. Keep new report
+runtime provenance from the serving reports. The catalog owns checkpoint pins,
+weight precision, passkey outcomes and measured latencies. Keep new report
 metadata under labeled fields such as `Runtime:`, `Quantization:`, and
 `Configured context:`. Record passkey outcomes explicitly. Use a pinned
 recipe link in `recipe_credit` when the exact revision was known.

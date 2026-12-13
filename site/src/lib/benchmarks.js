@@ -54,63 +54,24 @@ function recipe(credit, report) {
   };
 }
 
-function quantization(report, title, label) {
-  const explicit = field(report, 'Weight quantization|Quantization');
-  if (explicit) return plain(explicit);
-  const checkpoint = field(report, 'Checkpoint|Model');
-  // Weight formats are read from the title, label or checkpoint. KV cache
-  // precision alone does not identify weight quantization.
-  const evidence = plain(`${title} ${label} ${checkpoint ?? ''}`);
-  const patterns = [
-    /\bEXL3(?:[- /](?:EAQ|TR3))?\b(?:[- :\w.]{0,12}?\d+(?:\.\d+)?[- ]?bpw)?/i,
-    /\bFP4[- ]Local\b(?: QAD)?/i,
-    /\bMLX[- ]4[- ]?bit\b/i,
-    /\bIQ2_XXS experts, NVFP4 Mamba projections, and Q8_0 attention, latent, and head projections/i,
-    /\bNVFP4(?: GGUF)?\b/i,
-    /\bBF16\b/i,
-    /\b(?:Uncensored[- ]FP8|FP8 (?:weights|checkpoint))\b/i,
-  ];
-  for (const pattern of patterns) {
-    const match = evidence.match(pattern);
-    if (match) {
-      if (match[0].toUpperCase() === 'EXL3') {
-        const checkpointFormat = plain(checkpoint).match(/\bEXL3[- /](?:EAQ|TR3)\b(?:[- :\w.]{0,12}?\d+(?:\.\d+)?[- ]?bpw)?/i);
-        if (checkpointFormat) return checkpointFormat[0].replace(/-(?=\d.*bpw)/i, ' ');
-      }
-      return match[0];
-    }
-  }
-  // Some reports record the weight format in prose, outside the metadata.
-  const described = report.match(/\b(?:the |this )?(BF16) checkpoint\b/i);
-  return described?.[1] ?? unavailable;
-}
-
 function parseContext(baseline, report) {
   const configured = report.match(/\b([\d,]+)[- ]token request window\b/i)?.[1]
     ?? plain(field(report, 'Configured context|Context length')).match(/^([\d,]+)/)?.[1];
   const configuredTokens = configured ? Number(configured.replaceAll(',', '')) : baseline.context_tokens;
   const prefill = [...(baseline.prefill ?? [])];
 
-  // Some serving reports retain the passkey under long context instead of
-  // the catalog's cold prefill series. Read only the primary measurement row.
-  const passkey = report.match(/^\|\s*(?:240K passkey(?:, c1)?|needle-240k-c1(?: \(long-context stage\))?)\s*\| *\*{0,2}([\d,.]+)\*{0,2} *\| *\*{0,2}([\d.]+)s?\*{0,2} *\|/im);
-  const passed = /(?:^|\n)[-*] (?:\*\*)?240K passkey[^\n:]*: *(?:\*\*)?(?:1\/1|pass(?:ed)?)\b|\bthe 240K passkey (?:was correct|passed)\b|^\|\s*240K passkey, c1[^\n]*\b1\/1 correct\b/im.test(report);
-  const skipped = /^[-*] 240K passkey retrieval[^:\n]*: *(?:\*\*)?(?:not measured|not run)\b/im.test(report);
-
-  if (passkey && passed && !prefill.some((row) => row.input_tokens === 245760)) {
-    prefill.push({
-      input_tokens: 245760,
-      input_tps: Number(passkey[1].replaceAll(',', '')),
-      ttft_p95_seconds: Number(passkey[2]),
-    });
+  const passed = baseline.passkey_status === 'passed';
+  const skipped = baseline.passkey_status === 'not_run';
+  if (prefill.some((row) => row.input_tokens === 245760) === skipped) {
+    throw new Error(`Inconsistent passkey evidence for ${baseline.id}`);
   }
 
   const longest = Math.max(0, ...prefill.map((row) => row.input_tokens));
   return {
     configuredTokens,
-    testedTokens: Math.max(longest, passkey && !skipped ? 245760 : 0) || undefined,
+    testedTokens: longest || undefined,
     validatedTokens: passed && !skipped ? 245760 : undefined,
-    validation: skipped ? 'Passkey not run' : passed ? 'Passkey passed' : unavailable,
+    validation: skipped ? 'Passkey not run' : passed ? 'Passkey passed' : 'Passkey failed',
     prefill: prefill.sort((a, b) => a.input_tokens - b.input_tokens),
   };
 }
@@ -129,9 +90,11 @@ export function installPrompt(config) {
   const settings = field(report, 'Serving configuration|Serving settings|Serving');
   if (!hasRecipe && !settings) return;
 
-  const checkpoint = field(report, 'Checkpoint') ?? field(report, 'Model');
+  const pin = ({ repository, revision }) =>
+    repository && revision && `https://huggingface.co/${repository}/tree/${revision}`;
+  const checkpoint = pin(config.checkpoint) || field(report, 'Checkpoint') || field(report, 'Model');
   const weights = checkpoint?.match(/\]\((https:\/\/huggingface\.co\/[^)\s]+)\)/)?.[1] ?? plain(checkpoint);
-  const drafter = field(report, 'Drafter');
+  const drafter = pin(config.checkpoint.drafter ?? {}) || field(report, 'Drafter');
   const configuration = [
     `Configuration: ${config.label}`,
     `Hardware: ${config.hardware}`,
@@ -184,7 +147,7 @@ export const baselines = catalog.baselines.map((baseline) => {
     sparks,
     engine: baseline.runtime.startsWith('vLLM') ? 'vLLM' : baseline.runtime,
     c1: baseline.decode?.find((row) => row.concurrency === 1),
-    quantization: quantization(report, title, baseline.label),
+    quantization: baseline.checkpoint.quantization ?? unavailable,
     runtimeProvenance: runtimeProvenance(report, baseline.runtime),
     recipe: recipe(baseline.recipe_credit ?? '', report),
     safetyGate: tool?.safety_passed == null ? 'unavailable' : tool.safety_passed ? 'passed' : 'failed',
@@ -223,8 +186,7 @@ export function benchmarkLeaders(sparks) {
   const configs = new Map(baselines.map((config) => [config.id, config]));
 
   function rank(measure, direction = -1) {
-    // Read the same catalog series as the README charts. The site may enrich
-    // individual detail pages with additional passkey evidence from reports.
+    // Rank the same catalog series shown in the README and detail pages.
     const ranked = catalog.baselines.flatMap((baseline) => {
       const config = configs.get(baseline.id);
       if (sparks != null && config.sparks !== sparks) return [];
@@ -249,7 +211,9 @@ export function benchmarkLeaders(sparks) {
       return { value: peak?.output_tps, concurrency: peak?.concurrency };
     }),
     prefill: rank((baseline) => ({
-      value: baseline.prefill?.find((point) => point.input_tokens === passkeyTokens)?.ttft_p95_seconds,
+      value: baseline.passkey_status === 'passed'
+        ? baseline.prefill.find((point) => point.input_tokens === passkeyTokens)?.ttft_p95_seconds
+        : undefined,
     }), 1),
     soak: rank((baseline) => {
       const result = baseline.soak;

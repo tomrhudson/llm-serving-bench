@@ -271,7 +271,7 @@ The two reports share the same single-Spark SGLang runtime family but use differ
 | Interactive c1 | 41.85 output tok/s · 0.51s TTFT p95 |
 | Peak short-prompt decode | 77.02 output tok/s @ c8 |
 | 20-minute c8 soak | 65.01 output tok/s · 0 errors |
-| Longest tested prompt | 128K · 105.73s TTFT p95 |
+| Longest tested prompt | 240K · 199.29s TTFT p95 |
 | Regression canaries | 13/13 |
 | Tool-use evaluation | [⚠ safety · 91.0 mean · Pass^3 88.4%](2026-11-20-glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m-tool-eval.md) |
 
@@ -756,7 +756,7 @@ Benchmarked on a locally built image: timothystewart6/vllm-gb10 @ 94352d3 (vLLM 
 | Interactive c1 | 81.73 output tok/s · 0.32s TTFT p95 |
 | Peak short-prompt decode | 83.40 output tok/s @ c2 |
 | 20-minute c8 soak | 74.62 output tok/s · 0 errors |
-| Longest tested prompt | 128K · 89.89s TTFT p95 |
+| Longest tested prompt | 240K · 220.19s TTFT p95 |
 | Regression canaries | 10/13 |
 | Tool-use evaluation | [86.0 mean · Pass^3 75.4%](2026-10-24-flint-nvfp4-gguf-llamacpp-1x-262k-tool-eval.md) |
 

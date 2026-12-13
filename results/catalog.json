@@ -351,6 +351,8 @@
   "baselines": [
     {
       "id": "inkling-2-mini-nvfp4-vllm-1spark-262k",
+      "checkpoint": {"repository": "thinkingmachines/Inkling-2-Mini", "revision": "b85c3cfa615fc413cc9af3379f491b963f3b586a", "quantization": "NVFP4"},
+      "passkey_status": "passed",
       "model_id": "inkling-2-mini",
       "label": "Inkling 2 Mini NVFP4 (vLLM, DSpark7, 1 Spark, 262K)",
       "chart_label": "Inkling 2 Mini NVFP4",
@@ -586,6 +588,8 @@
     },
     {
       "id": "qwen38-flash-next-nvfp4-vllm034-2x-262k",
+      "checkpoint": {"repository": "nvidia/Qwen3.8-Flash-Next-NVFP4", "revision": "fc694b54fb0174e0913e6adf86691ef85a4ead47", "quantization": "ModelOpt NVFP4 (mixed precision)"},
+      "passkey_status": "passed",
       "model_id": "qwen38-flash-next",
       "label": "Qwen3.8-Flash-Next NVIDIA NVFP4 (vLLM 0.34.0, BF16 KV)",
       "chart_label": "Qwen3.8 NVIDIA vLLM 0.34.0",
@@ -732,6 +736,8 @@
     },
     {
       "id": "qwen38-flash-next-fp4-local-tensorfold-1spark-262k-20e15e4",
+      "checkpoint": {"repository": "nvidia/Qwen3.8-Flash-Next-FP4-Local", "revision": "b9ce18a6887e18c089fdea8509a33e63429a3300", "quantization": "FP4-Local QAD"},
+      "passkey_status": "passed",
       "model_id": "qwen38-flash-next",
       "label": "Qwen3.8-Flash-Next FP4-Local QAD (TensorFold v1.1.4, 1 Spark, 262K, recipe 20e15e4)",
       "chart_label": "Qwen3.8 FP4 TF 1x 20e15e",
@@ -890,6 +896,8 @@
     },
     {
       "id": "arete-27b-sglang-fp8kv-1spark-262k",
+      "checkpoint": {"repository": "NousResearch/Arete-27B", "revision": "108f0afbdcfaa1ceeda4a635004304dfff6d4da2", "quantization": "BF16"},
+      "passkey_status": "passed",
       "model_id": "arete-27b",
       "label": "NousResearch Arete-27B (SGLang, FP8 KV, 1 Spark, 262K)",
       "chart_label": "Arete-27B SGLang 1x",
@@ -1048,6 +1056,8 @@
     },
     {
       "id": "glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m",
+      "checkpoint": {"repository": "Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold", "revision": "76c0b5173166d2795dd48860f45d8224817f894c", "quantization": "EXL3 4 bpw", "drafter": {"repository": "incoai/GLM-5.3-Flash-DFlash2", "revision": "bf582e4eacc1810f76656d1811693ff6c6737d2a"}},
+      "passkey_status": "passed",
       "model_id": "glm53-flash",
       "label": "GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, recipe a691916c)",
       "chart_label": "GLM-5.3 TF 1.3 P4",
@@ -1105,6 +1115,11 @@
           "input_tokens": 131072,
           "input_tps": 1226.52,
           "ttft_p95_seconds": 105.73
+        },
+        {
+          "input_tokens": 245760,
+          "input_tps": 1226.54,
+          "ttft_p95_seconds": 199.29
         }
       ],
       "prefix": {
@@ -1241,6 +1256,8 @@
     },
     {
       "id": "glm53-flash-exl3-tensorfold-1104-dflash2-2x-1m",
+      "checkpoint": {"repository": "Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold", "revision": "76c0b5173166d2795dd48860f45d8224817f894c", "quantization": "EXL3 4 bpw", "drafter": {"repository": "incoai/GLM-5.3-Flash-DFlash2", "revision": "bf582e4eacc1810f76656d1811693ff6c6737d2a"}},
+      "passkey_status": "passed",
       "model_id": "glm53-flash",
       "label": "GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.1.9, DFlash2, recipe 13f2464)",
       "chart_label": "GLM-5.3 TF 1.1.9",
@@ -1298,6 +1315,11 @@
           "input_tokens": 131072,
           "input_tps": 1665.97,
           "ttft_p95_seconds": 77.03
+        },
+        {
+          "input_tokens": 245760,
+          "input_tps": 622.77,
+          "ttft_p95_seconds": 391.26
         }
       ],
       "prefix": {
@@ -1434,6 +1456,8 @@
     },
     {
       "id": "deepseek-v41-flash-1017-exl3-eaq-2.9bpw-tensorfold-2x-262k-27741e",
+      "checkpoint": {"repository": "Mia-AiLab/DeepSeek-V4.1-Flash-1017-EXL3-EAQ-v1-2.9-bpw", "revision": "45ee5d0fd106c94a3d77f721e09cbb2f50e5a16b", "quantization": "EXL3 EAQ 2.9 bpw"},
+      "passkey_status": "passed",
       "model_id": "deepseek-v41-flash-1017",
       "label": "DeepSeek V4.1 Flash 1017 EXL3-EAQ 2.9 bpw (TensorFold native, 2 Sparks TP=2, 262K, 4 streams, recipe 27741e17)",
       "chart_label": "DeepSeek V4.1-1017 TF 27741e",
@@ -1632,6 +1656,8 @@
     },
     {
       "id": "glm53-flash-exl3-tensorfold-v060-dflash2-2x-1m",
+      "checkpoint": {"repository": "Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold", "revision": "078455ffe6472f9a52fbc1139f58b9db2881b25c", "quantization": "EXL3 4 bpw", "drafter": {"repository": "incoai/GLM-5.3-Flash-DFlash2", "revision": "bf582e4eacc1810f76656d1811693ff6c6737d2a"}},
+      "passkey_status": "not_run",
       "model_id": "glm53-flash",
       "label": "GLM-5.3 Flash EXL3 4 bpw (TensorFold v0.6.0, DFlash2, recipe 3fd60dfc)",
       "chart_label": "GLM-5.3 TF DFlash2",
@@ -1825,6 +1851,8 @@
     },
     {
       "id": "flint-nvfp4-gguf-llamacpp-1x-262k",
+      "checkpoint": {"repository": "RecursiveSI/flint-nvfp4-gguf", "revision": "6ec43e19b565fc8d560e2d04985d7724f20673bf", "quantization": "NVFP4 GGUF"},
+      "passkey_status": "passed",
       "model_id": "flint-nvfp4-gguf",
       "label": "Recursive Flint NVFP4 GGUF (llama.cpp b11856, -np 1, 1 Spark, 262K)",
       "chart_label": "Flint NVFP4 1x",
@@ -1882,6 +1910,11 @@
           "input_tokens": 131072,
           "input_tps": 1436.04,
           "ttft_p95_seconds": 89.89
+        },
+        {
+          "input_tokens": 245760,
+          "input_tps": 1090.53,
+          "ttft_p95_seconds": 220.19
         }
       ],
       "prefix": {
@@ -2018,6 +2051,8 @@
     },
     {
       "id": "qwen36-35b-a3b-nvfp4-vllm-mtp2-1x-262k",
+      "checkpoint": {"repository": "unsloth/Qwen3.6-35B-A3B-NVFP4", "revision": "739af1e7aac320af1682ed1e0cce369af4c5265d", "quantization": "NVFP4"},
+      "passkey_status": "not_run",
       "model_id": "qwen36-35b-a3b-nvfp4",
       "label": "Qwen3.6-35B-A3B NVFP4 (vLLM GB10 + MiaAI-Lab patch, MTP 2, 1 Spark, 262K)",
       "chart_label": "Qwen3.6-35B NVFP4 1x",
@@ -2211,6 +2246,8 @@
     },
     {
       "id": "deepseek-v41-flash-1017-exl3-eaq-2.9bpw-tensorfold-2x-262k",
+      "checkpoint": {"repository": "Mia-AiLab/DeepSeek-V4.1-Flash-1017-EXL3-EAQ-v1-2.9-bpw", "revision": "6d54be4fca338d79b17c3b03cc9a423bb3ac6718", "quantization": "EXL3 EAQ 2.9 bpw"},
+      "passkey_status": "passed",
       "model_id": "deepseek-v41-flash-1017",
       "label": "DeepSeek V4.1 Flash 1017 EXL3-EAQ 2.9 bpw (TensorFold native, 2 Sparks TP=2, 262K, 4 streams)",
       "chart_label": "DeepSeek V4.1-1017 TF",
@@ -2356,6 +2393,8 @@
     },
     {
       "id": "deepseek-v4-flash-dspark-2x-orig-1m",
+      "checkpoint": {"repository": "deepseek-ai/DeepSeek-V4-Flash-DSpark", "revision": "62af8fffb2f7030cac4de2f0169f5b8d1101b646", "quantization": null},
+      "passkey_status": "passed",
       "model_id": "deepseek-v4-flash-dspark",
       "label": "DeepSeek V4 Flash DSpark (Anemll DSpark vLLM 0.1.1, original July deployment, 2 Sparks TP=2, 1M, thinking off)",
       "chart_label": "DeepSeek V4 Flash DSpark 2x",
@@ -2501,6 +2540,8 @@
     },
     {
       "id": "nemotron35-super-vl-nvfp4-vllm-dflash-1m",
+      "checkpoint": {"repository": "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4", "revision": "59b8721646c38111a242da18218859fb2b454322", "quantization": "NVFP4", "drafter": {"repository": "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4-LiLiCorr", "revision": "292bf1efc06ba39567da7351f2ad7a522afa3959"}},
+      "passkey_status": "passed",
       "model_id": "nemotron35-super-vl",
       "label": "Nemotron 3.5 Super VL 120B-A12B NVFP4 (vLLM + DFlash LiLiCorr, 1 Spark, 1M, thinking off)",
       "chart_label": "Nemotron 3.5 Super VL",
@@ -2646,6 +2687,8 @@
     },
     {
       "id": "qwen38-flash-next-fp4-local-tensorfold-1spark-262k",
+      "checkpoint": {"repository": "nvidia/Qwen3.8-Flash-Next-FP4-Local", "revision": "b9ce18a6887e18c089fdea8509a33e63429a3300", "quantization": "FP4-Local QAD"},
+      "passkey_status": "passed",
       "model_id": "qwen38-flash-next",
       "label": "Qwen3.8-Flash-Next FP4-Local QAD (TensorFold, 1 Spark, native 262K, thinking off)",
       "chart_label": "Qwen3.8-Flash-Next FP4 TF 1x",
@@ -2791,6 +2834,8 @@
     },
     {
       "id": "deepseek-v4-flash-vision-exp-dspark-2x-1m",
+      "checkpoint": {"repository": "deepseek-ai/DeepSeek-V4-Flash-Vision-Exp", "revision": "86f746b36186f0e567729a5c06a8c918caba82a9", "quantization": null},
+      "passkey_status": "passed",
       "model_id": "deepseek-v4-flash-vision-exp",
       "label": "DeepSeek V4 Flash Vision-Exp (Anemll vLLM DSpark, TP=2, 1M, thinking off)",
       "chart_label": "DeepSeek V4 Flash Vision-Exp 2x",
@@ -2936,6 +2981,8 @@
     },
     {
       "id": "minicpm-v47-exl3-262k",
+      "checkpoint": {"repository": "r0b0tlab/MiniCPM-V-4.7-35B-A3B-EXL3-6.08bpw", "revision": "8f9f07872b09", "quantization": "EXL3 6.08 bpw"},
+      "passkey_status": "passed",
       "model_id": "minicpm-v47",
       "label": "MiniCPM-V 4.7 35B-A3B EXL3 6.08bpw (ExLlamaV3, native 262K, thinking off)",
       "chart_label": "MiniCPM-V 4.7 EXL3",
@@ -3081,6 +3128,8 @@
     },
     {
       "id": "qwen38-27b-tensorfold-262k",
+      "checkpoint": {"repository": "Vontra/Qwen3.8-27B-MLX-4bit", "revision": "22d8d538154e0e5b6f8dcb1fcc74a60a0798104c", "quantization": "MLX 4-bit", "drafter": {"repository": "z-lab/Qwen3.8-27B-DFlash2", "revision": "50307d4c4cde6860d4eee73e2547cd786fe8e8a4"}},
+      "passkey_status": "passed",
       "model_id": "qwen38-27b",
       "label": "Qwen3.8 27B MLX 4-bit (TensorFold, native 262K, thinking off)",
       "chart_label": "Qwen3.8 27B TensorFold",
@@ -3226,6 +3275,8 @@
     },
     {
       "id": "nemotron35-bolt-tensorfold-262k",
+      "checkpoint": {"repository": "nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB", "revision": "a326822af111290f2af5ac59ef4b5040347dabc4", "quantization": "IQ2_XXS experts, NVFP4 Mamba projections, Q8_0 attention, latent and head projections"},
+      "passkey_status": "passed",
       "model_id": "nemotron35-bolt",
       "label": "Nemotron 3.5 Bolt 74B-A9B 24GB (TensorFold, native 262K)",
       "chart_label": "Nemotron 3.5 Bolt",
@@ -3371,6 +3422,8 @@
     },
     {
       "id": "qwen38-flash-next-nvfp4-tensorfold-1m",
+      "checkpoint": {"repository": "nvidia/Qwen3.8-Flash-Next-NVFP4", "revision": "fc694b54fb0174e0913e6adf86691ef85a4ead47", "quantization": "NVFP4"},
+      "passkey_status": "passed",
       "model_id": "qwen38-flash-next",
       "label": "Qwen3.8-Flash-Next NVIDIA NVFP4 (TensorFold, 1M YaRN)",
       "chart_label": "Qwen3.8 TensorFold",
@@ -3541,6 +3594,8 @@
     },
     {
       "id": "qwen38-mia-nvidia-fp8kv-native-262k-2200mhz",
+      "checkpoint": {"repository": "nvidia/Qwen3.8-Flash-Next-NVFP4", "revision": "fab0aecb760cec45227f6656abcaafa11abca87a", "quantization": "NVFP4"},
+      "passkey_status": "passed",
       "model_id": "qwen38-flash-next",
       "label": "Qwen3.8-Flash-Next NVIDIA NVFP4 (Mia vLLM, FP8 KV, 2200 MHz)",
       "chart_label": "Qwen3.8 NVIDIA FP8 KV 2200",
@@ -3571,6 +3626,8 @@
     },
     {
       "id": "glm53-flash-nvfp4-vllm-native-262k-low-reasoning",
+      "checkpoint": {"repository": "LibertAIDAI/GLM-5.3-Flash-NVFP4", "revision": "aa28e1f54130286c95fee10d0705c74ce8743734", "quantization": "NVFP4"},
+      "passkey_status": "passed",
       "model_id": "glm53-flash",
       "label": "GLM-5.3 Flash NVFP4 (vLLM, low reasoning)",
       "chart_label": "GLM-5.3 NVFP4 low",
@@ -3601,6 +3658,8 @@
     },
     {
       "id": "qwen38-27b-nvfp4-sglang-native-262k",
+      "checkpoint": {"repository": "RadixArk/Qwen3.8-27B-NVFP4", "revision": "319f741cce68d7914884900c138a1fbb70a42f30", "quantization": "NVFP4"},
+      "passkey_status": "passed",
       "model_id": "qwen38-27b",
       "label": "Qwen3.8 27B NVFP4 (SGLang)",
       "chart_label": "Qwen3.8 27B NVFP4",
@@ -3631,6 +3690,8 @@
     },
     {
       "id": "qwen38-27b-uncensored-fp8-sglang-native-262k",
+      "checkpoint": {"repository": "orcarouter/Qwen3.8-27B-Uncensored-FP8", "revision": "830602f9b81d083db78f60e889bca37b73b74469", "quantization": "FP8"},
+      "passkey_status": "passed",
       "model_id": "qwen38-27b",
       "label": "Qwen3.8 27B Uncensored FP8 (SGLang)",
       "chart_label": "Qwen3.8 27B Uncensored",
@@ -3661,6 +3722,8 @@
     },
     {
       "id": "deepseek-v4-flash-0731-sparkinfer-384k",
+      "checkpoint": {"repository": "0xSero/deepseek-v4-flash-0731-spark", "revision": "22f28d32b9b29b4352eaa380ff8c2c170b2847ab", "quantization": "EXL3"},
+      "passkey_status": "passed",
       "model_id": "deepseek-v4-flash",
       "label": "DeepSeek V4 Flash 0731 EXL3/SparkInfer",
       "chart_label": "DeepSeek V4 SparkInfer",
@@ -3691,6 +3754,8 @@
     },
     {
       "id": "glm53-flash-exl3-tensorfold-v060-1m",
+      "checkpoint": {"repository": "Mia-AiLab/GLM-5.3-Flash-EXL3-TR3-4bpw", "revision": "9eaebb7c4e96d983dcd538e18624622ba5b820a8", "quantization": "EXL3/TR3 4 bpw", "drafter": {"repository": "incoai/GLM-5.3-Flash-DFlash2", "revision": "bf582e4eacc1810f76656d1811693ff6c6737d2a"}},
+      "passkey_status": "passed",
       "model_id": "glm53-flash",
       "label": "GLM-5.3 Flash EXL3/TR3 4 bpw (TensorFold v0.6.0)",
       "chart_label": "GLM-5.3 TensorFold",
@@ -3721,6 +3786,8 @@
     },
     {
       "id": "glm53-flash-exl3-tr3-4bpw-850k-a35e",
+      "checkpoint": {"repository": null, "revision": "25a44fdbf16862a46b7cc9921142c6c81350af2f", "quantization": "EXL3/TR3 4 bpw", "drafter": {"repository": null, "revision": "dc77ff1c99eeb2df044ee3d4f0094eb033fee410"}},
+      "passkey_status": "passed",
       "model_id": "glm53-flash",
       "label": "GLM-5.3 Flash EXL3/TR3 4 bpw (refreshed recipe)",
       "chart_label": "GLM-5.3 EXL3/TR3 new",
@@ -3751,6 +3818,8 @@
     },
     {
       "id": "deepseek-v41-flash-exl3-2.9bpw-600k",
+      "checkpoint": {"repository": "Mia-AiLab/DeepSeek-V4.1-Flash-EXL3-2.9bpw", "revision": "64ba41b6c916a587db06eae2e19b7845f7be6e6b", "quantization": "EXL3 2.9 bpw"},
+      "passkey_status": "passed",
       "model_id": "deepseek-v41-flash",
       "label": "DeepSeek V4.1 Flash EXL3 2.9 bpw",
       "chart_label": "DeepSeek V4.1 EXL3",
@@ -3781,6 +3850,8 @@
     },
     {
       "id": "qwen38-mia-nvidia-fp8kv-native-262k",
+      "checkpoint": {"repository": "nvidia/Qwen3.8-Flash-Next-NVFP4", "revision": "fab0aecb760cec45227f6656abcaafa11abca87a", "quantization": "NVFP4"},
+      "passkey_status": "passed",
       "model_id": "qwen38-flash-next",
       "label": "Qwen3.8-Flash-Next NVIDIA NVFP4 (Mia vLLM, FP8 KV)",
       "chart_label": "Qwen3.8 NVIDIA FP8 KV",
@@ -3864,6 +3935,8 @@
     },
     {
       "id": "qwen38-flash-next-vllm-mia-yarn-1m-2200mhz",
+      "checkpoint": {"repository": "RadixArk/Qwen3.8-Flash-Next-NVFP4", "revision": null, "quantization": "NVFP4"},
+      "passkey_status": "passed",
       "model_id": "qwen38-flash-next",
       "label": "Qwen3.8-Flash-Next-NVFP4 (Mia vLLM, 2200 MHz)",
       "chart_label": "Qwen3.8 vLLM 2200",
@@ -3894,6 +3967,8 @@
     },
     {
       "id": "qwen38-flash-next-vllm-mia-yarn-1m",
+      "checkpoint": {"repository": "RadixArk/Qwen3.8-Flash-Next-NVFP4", "revision": null, "quantization": "NVFP4"},
+      "passkey_status": "passed",
       "model_id": "qwen38-flash-next",
       "label": "Qwen3.8-Flash-Next-NVFP4 (Mia vLLM)",
       "chart_label": "Qwen3.8 vLLM",
@@ -3924,6 +3999,8 @@
     },
     {
       "id": "qwen38-flash-next-nvfp4-native-262k",
+      "checkpoint": {"repository": null, "revision": null, "quantization": "NVFP4"},
+      "passkey_status": "passed",
       "model_id": "qwen38-flash-next",
       "label": "Qwen3.8-Flash-Next-NVFP4",
       "chart_label": "Qwen3.8 NVFP4",
@@ -3954,6 +4031,8 @@
     },
     {
       "id": "glm53-flash-exl3-native-1m",
+      "checkpoint": {"repository": null, "revision": null, "quantization": "EXL3/TR3 4 bpw"},
+      "passkey_status": "passed",
       "model_id": "glm53-flash",
       "label": "GLM-5.3-Flash-EXL3",
       "chart_label": "GLM-5.3 EXL3",

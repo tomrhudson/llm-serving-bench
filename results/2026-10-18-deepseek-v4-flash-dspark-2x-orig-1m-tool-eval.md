@@ -5,7 +5,7 @@ described by the linked baseline. Raw conversations, generated text, tool
 payloads, endpoint details, and credentials are not published.
 
 - Serving baseline: [DeepSeek V4 Flash DSpark (Anemll DSpark vLLM 0.1.1, original July deployment, 2 Sparks TP=2, 1M, thinking off)](2026-10-18-deepseek-v4-flash-dspark-2x-orig-1m.md)
-- Benchmarked checkpoint: [0xSero/deepseek-v4-flash-0731-spark @ 22f28d3](https://huggingface.co/0xSero/deepseek-v4-flash-0731-spark/tree/22f28d32b9b29b4352eaa380ff8c2c170b2847ab)
+- Benchmarked checkpoint: [deepseek-ai/DeepSeek-V4-Flash-DSpark @ 62af8ff](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-DSpark/tree/62af8fffb2f7030cac4de2f0169f5b8d1101b646)
 - Runtime: `vLLM (Anemll DSpark)`
 - Recipe: [MiaAI-Lab DeepSeek-v4-Flash DSpark 2x DGX Spark recipe](https://github.com/MiaAI-Lab/DeepSeek-v4-Flash-DSpark-2x-DGX-Spark/tree/b4cc551b0adb6aa62979d92686b9fe0f1326d640)
 - Protocol: `tool-eval-standard-v1-b60e2f0`

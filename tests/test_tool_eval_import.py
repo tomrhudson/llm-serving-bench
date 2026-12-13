@@ -195,6 +195,7 @@ class ToolEvalImportTests(unittest.TestCase):
                 "baselines": [{
                     "id": "baseline-1",
                     "model_id": "model-1",
+                    "checkpoint": {"repository": "org/variant", "revision": "f" * 40},
                     "label": "Baseline One",
                     "report": "serving.md",
                     "runtime": "vLLM",
@@ -212,6 +213,8 @@ class ToolEvalImportTests(unittest.TestCase):
             catalog = json.loads(catalog_path.read_text())
             self.assertEqual(summary["report"], "tool-report.md")
             self.assertIn("Pass^3", report)
+            self.assertIn("org/variant/tree/" + "f" * 40, report)
+            self.assertNotIn("example.test/model", report)
             self.assertNotIn("private-host", report)
             self.assertNotIn("SECRET RAW TEXT", report)
             self.assertEqual(

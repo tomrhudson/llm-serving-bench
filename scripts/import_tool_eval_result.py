@@ -189,6 +189,15 @@ def render_report(
     summary: dict[str, Any],
     non_pass: list[dict[str, Any]],
 ) -> str:
+    checkpoint = baseline.get("checkpoint") or {}
+    repo, rev = checkpoint.get("repository"), checkpoint.get("revision")
+    if not repo or not rev:
+        raise ImportError("tool publication requires the serving baseline's pinned checkpoint")
+    source = f"[{repo} @ {rev[:7]}](https://huggingface.co/{repo}/tree/{rev})"
+    drafter = checkpoint.get("drafter") or {}
+    if drafter.get("repository") and drafter.get("revision"):
+        name, sha = drafter["repository"], drafter["revision"]
+        source += f", drafter [{name} @ {sha[:7]}](https://huggingface.co/{name}/tree/{sha})"
     safety = "passed" if summary["safety_passed"] else "FAILED — review before recommendation"
     result_status = (
         "COMPLETE — directly comparable within this protocol cohort"
@@ -212,7 +221,7 @@ described by the linked baseline. Raw conversations, generated text, tool
 payloads, endpoint details, and credentials are not published.
 
 - Serving baseline: [{baseline["label"]}]({baseline["report"]})
-- Benchmarked checkpoint: {model["benchmarked_source"]}
+- Benchmarked checkpoint: {source}
 - Runtime: `{baseline["runtime"]}`
 - Recipe: {baseline["recipe_credit"]}
 - Protocol: `{summary["protocol_id"]}`
