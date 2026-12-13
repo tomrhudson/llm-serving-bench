@@ -5,6 +5,7 @@ build/
 dist/
 *.egg-info/
 .bench-runs/
+.wrangler/
 
 # Raw output can contain topology and generated text. Curated, sanitized
 # reports may be force-added deliberately.

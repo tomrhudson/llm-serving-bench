@@ -166,7 +166,7 @@ export function advisorCatalog() {
     return {
       id, label, engine, runtime, sparks, configuredTokens, date, c1, decode, prefill, soak,
       passkey_status, safetyGate, toolStatus, comparativeTool, recommendation, tc51,
-      modelId: b.model_id, name: b.model.name, href: reportUrl(report), install: installPrompt(b),
+      modelId: b.model_id, name: label.split(' (')[0], href: reportUrl(report), install: installPrompt(b),
       restricted: /non.commercial|CC BY-NC|research.only/i.test(readReport(report) + '\n' + recommendation),
       tool_eval: tool && { score_mean: tool.score_mean, href: reportUrl(tool.report) },
     };

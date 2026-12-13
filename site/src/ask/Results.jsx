@@ -132,7 +132,10 @@ const library = makeLibrary({ Dashboard, ReportSummary, ModelCard, BenchmarkComp
   ThroughputChart: () => <Chart context={false}/>, ContextChart: () => <Chart context/> });
 
 export default function Answer({ rows, query }) {
-  const [ids, setIds] = useState(() => rows.slice(0, comparisonLimit).map(b => b.id));
+  const targets = query.hardware === 'compare' ? 2
+    : Math.max(query.engines?.length || 0, query.groups?.length || 0);
+  const count = targets > 1 ? Math.min(targets, comparisonLimit) : comparisonLimit;
+  const [ids, setIds] = useState(() => rows.slice(0, count).map(b => b.id));
   const [chart, setChart] = useState(query.chart);
   const selected = ids.map(id => rows.find(b => b.id === id));
   return <Results.Provider value={{ rows, query, selected, ids, setIds, setChart }}>

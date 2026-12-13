@@ -37,6 +37,11 @@ test('advisor handles missing evidence, restrictions and measured concurrency', 
   assert.deepEqual(ask('How much electricity does Qwen use?'), []);
   assert.deepEqual(ask('fastest at 99 concurrent users'), []);
   assert.deepEqual(ask('Which models passed TC-51?'), []);
+  assert.deepEqual(ask('Fastest with 1M retrieval'), []);
+  assert.equal(interpret('chatbot with quickest first token on one Spark').metric, 'latency');
+  const flash = ask('Compare TensorFold and vLLM for Qwen3.8 Flash Next');
+  assert.ok(flash.length && flash.every(b => b.modelId === 'qwen38-flash-next'));
+  assert.equal(ask('Fastest Qwen3.8 27B')[0].modelId, 'qwen38-27b');
   const agents = ask('Best tool score');
   assert.ok(agents.length && agents.every(b => b.comparativeTool));
   const query = interpret('lowest latency for 4 users');

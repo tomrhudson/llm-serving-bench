@@ -32,7 +32,17 @@ export function interpret(question, ai) {
   // Published examples have stable semantics, including when AI is unavailable.
   if (examples.includes(question)) ai = { chart: ai?.chart, highlight: ai?.highlight };
   const q = question.toLowerCase().replaceAll('-', ' ');
-  const groups = names.filter(n => q.replaceAll(' ', '').includes(n));
+  const compact = q.replace(/[ .]/g, '');
+  const groups = names.filter(n => compact.includes(n)).flatMap(name => {
+    if (name !== 'qwen') return [name];
+    const versions = q.match(/qwen\s*\d+(?:\.\d+)?/g);
+    return versions?.map(value => {
+      const version = value.replace(/[ .]/g, '');
+      if (version === 'qwen38' && compact.includes('flashnext')) return 'qwen38-flash-next';
+      if (version === 'qwen38' && compact.includes('27b')) return 'qwen38-27b';
+      return version;
+    }) ?? [name];
+  });
   const engines = runtimes.filter(n => q.includes(n));
   const dual = /\b(two|2|dual|second)\s*x?\s*(dgx\s*)?sparks?\b/.test(q);
   const single = /\b(one|1|single)\s*x?\s*(dgx\s*)?sparks?\b/.test(q);
@@ -48,12 +58,14 @@ export function interpret(question, ai) {
   const metric = /sustain|soak|20 minute/.test(q) ? 'soak'
     : /aggregate|peak|batch/.test(q) || threshold ? 'peak'
     : /240k.*(?:latency|ttft|first token)|long document/.test(q) ? 'context'
-    : /ttft|time to first|latency/.test(q) ? 'latency'
-    : /fastest|faster|single stream|chat|second spark/.test(q) || gate === 'tc51' ? 'speed'
+    : /ttft|first token|time to first|latency/.test(q) ? 'latency'
+    : /fastest|faster|single stream|second spark/.test(q) || gate === 'tc51' ? 'speed'
     : /agent|tool score|tool use/.test(q) ? 'tools'
-    : ai?.metric || (groups.length || engines.length || single || dual || safe ? 'speed' : 'unsupported');
+    : ai?.metric || (groups.length || engines.length || single || dual || safe || /chat/.test(q) ? 'speed' : 'unsupported');
   const offTopic = /price|electricity|watts|coding accuracy|electric bill|weather/.test(q);
+  const untested = q.match(/\b(\d+(?:\.\d+)?)\s*([km])\s*(?:tokens?\s*)?(?:passkey|retriev)/);
   const unsupported = offTopic || ai?.metric === 'unsupported' || (tc51 && !/fail/.test(q))
+    || (untested && (untested[1] !== '240' || untested[2] !== 'k'))
     || /(?:passkey|retriev).*fail|fail.*(?:passkey|retriev)/.test(q);
   return {
     metric: unsupported ? 'unsupported' : metric, hardware: hw, gate, retrieval, groups, engines,
@@ -70,7 +82,7 @@ export function rank(catalog, query) {
   const { hardware, gate, retrieval, groups = [], engines = [], metric } = query;
   const filtered = catalog.filter(b => {
     if (hardware === 'one' && b.sparks !== 1 || hardware === 'two' && b.sparks !== 2) return false;
-    if (groups.length && !groups.some(g => b.id.includes(g))) return false;
+    if (groups.length && !groups.some(g => b.modelId.includes(g))) return false;
     if (engines.length && !engines.includes(b.engine.toLowerCase())) return false;
     if (query.commercial && b.restricted || query.window > b.configuredTokens) return false;
     if (retrieval === 'passed' && b.passkey_status !== 'passed') return false;
@@ -86,7 +98,7 @@ export function rank(catalog, query) {
   // Put a representative of each requested group side by side before other variants.
   const buckets = hardware === 'compare' ? [1, 2] : engines.length > 1 ? engines : groups.length > 1 ? groups : [];
   const matches = (b, key) => hardware === 'compare' ? b.sparks === key
-    : engines.length > 1 ? b.engine.toLowerCase() === key : b.id.includes(key);
+    : engines.length > 1 ? b.engine.toLowerCase() === key : b.modelId.includes(key);
   // Compare like models first. The checkpoint and launch options may still differ.
   if (hardware === 'compare' || engines.length > 1) {
     for (const anchor of filtered) {
