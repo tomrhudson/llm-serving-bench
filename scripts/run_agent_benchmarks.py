@@ -18,8 +18,8 @@ from urllib.request import urlopen
 
 HARBOR = "0.28.0"
 AGENT = "terminus-2"
-SECONDS = 600
-TURNS = 32
+# Agent seconds, turns, per-request reasoning effort (None uses server defaults).
+PROTOCOLS = {"pilot": (600, 32, None), "extended-low": (3600, 128, "low")}
 PROFILES = {
     "terminal": (
         "harbor-framework/terminal-bench",
@@ -82,7 +82,23 @@ def stage(profile: str, source: Path, output: Path) -> list[Path]:
     return tasks
 
 
-def job(tasks: list[Path], model: str, base: str, output: Path) -> dict:
+def agent_settings(protocol: str) -> dict:
+    seconds, turns, effort = PROTOCOLS[protocol]
+    kwargs = {
+        "temperature": 0, "max_turns": turns,
+        "record_terminal_session": False, "use_responses_api": False,
+        "model_info": {"max_input_tokens": 131072, "max_output_tokens": 8192,
+                       "input_cost_per_token": 0, "output_cost_per_token": 0},
+    }
+    if effort:
+        kwargs["llm_call_kwargs"] = {"extra_body": {
+            "chat_template_kwargs": {"enable_thinking": True},
+            "reasoning_effort": effort,
+        }}
+    return {"override_timeout_sec": seconds, "kwargs": kwargs}
+
+
+def job(tasks: list[Path], model: str, base: str, output: Path, protocol: str = "pilot") -> dict:
     return {
         "jobs_dir": str(output.resolve()), "job_name": "trials",
         "n_concurrent_trials": min(3, len(tasks)), "n_samples": 1,
@@ -91,22 +107,16 @@ def job(tasks: list[Path], model: str, base: str, output: Path) -> dict:
         "tasks": [{"path": str(t.resolve())} for t in tasks],
         "agents": [{
             "name": AGENT, "model_name": f"openai/{model}", "base_url": base,
-            "override_timeout_sec": SECONDS,
-            "kwargs": {"temperature": 0, "max_turns": TURNS,
-                       "record_terminal_session": False,
-                       "use_responses_api": False,
-                       "model_info": {"max_input_tokens": 131072, "max_output_tokens": 8192,
-                                      "input_cost_per_token": 0, "output_cost_per_token": 0}},
+            **agent_settings(protocol),
         }],
     }
 
 
-def grade(result: dict, profile: str, model: str) -> dict:
+def grade(result: dict, profile: str, model: str, protocol: str = "pilot") -> dict:
     """Extract only measurements. A missing or failed grader is never a zero."""
     agent = result["config"]["agent"]
     if (agent["name"] != AGENT or agent["model_name"] != f"openai/{model}"
-            or agent["override_timeout_sec"] != SECONDS
-            or agent["kwargs"]["max_turns"] != TURNS):
+            or any(agent.get(k) != v for k, v in agent_settings(protocol).items())):
         raise ValueError("Unexpected agent protocol")
     error = (result.get("exception_info") or {}).get("exception_type")
     if error not in (None, "AgentTimeoutError") or result.get("reward_valid") is not True:
@@ -136,8 +146,9 @@ def grade(result: dict, profile: str, model: str) -> dict:
     return row
 
 
-def summarize(directory: Path, profile: str, model: str) -> dict:
+def summarize(directory: Path, profile: str, model: str, protocol: str = "pilot") -> dict:
     repo, revision, expected = PROFILES[profile]
+    seconds, turns, effort = PROTOCOLS[protocol]
     rows = {}
     seen = set()
     for path in sorted(directory.glob("*/result.json")):
@@ -147,7 +158,7 @@ def summarize(directory: Path, profile: str, model: str) -> dict:
             raise ValueError("Unexpected or duplicate trial")
         seen.add(name)
         try:
-            rows[name] = grade(result, profile, model)
+            rows[name] = grade(result, profile, model, protocol)
         except (KeyError, TypeError, ValueError):
             continue
         trajectory = path.parent / "agent/trajectory.json"
@@ -161,7 +172,8 @@ def summarize(directory: Path, profile: str, model: str) -> dict:
     successes = [r for r in rows.values() if r["reward"] == 1]
     return {
         "profile": profile, "source": repo, "revision": revision, "harbor": HARBOR,
-        "agent": AGENT, "seconds": SECONDS, "max_turns": TURNS,
+        "agent": AGENT, "seconds": seconds, "max_turns": turns,
+        "protocol": protocol, "requested_reasoning_effort": effort,
         "architecture": platform.machine(),
         "expected": len(expected), "graded": len(rows),
         "incomplete": sorted(set(expected) - rows.keys()), "trials": rows,
@@ -176,6 +188,8 @@ def summarize(directory: Path, profile: str, model: str) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=PROFILES, required=True)
+    parser.add_argument("--protocol", choices=PROTOCOLS, default="pilot",
+                        help="pilot uses server defaults. extended-low requests low-effort thinking")
     parser.add_argument("--source", type=Path, required=True, help="Upstream Git checkout")
     parser.add_argument("--model", required=True)
     parser.add_argument("--base-url", required=True)
@@ -198,7 +212,7 @@ def main() -> int:
     os.umask(0o077)
     output = Path(".bench-runs") / args.run_id
     output.mkdir(parents=True)
-    config = job(stage(args.profile, args.source, output), args.model, base, output)
+    config = job(stage(args.profile, args.source, output), args.model, base, output, args.protocol)
     config["install_only"] = args.install_only
     path = output / "job.json"
     path.write_text(json.dumps(config, indent=2))
@@ -213,7 +227,7 @@ def main() -> int:
             json.loads(t.read_text()).get("exception_info") for t in trials
         )
         return run.returncode or int(failed)
-    summary = summarize(output / "trials", args.profile, args.model)
+    summary = summarize(output / "trials", args.profile, args.model, args.protocol)
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(f"{summary['graded']}/{summary['expected']} graded. See {output}/summary.json")
     return run.returncode or int(bool(summary["incomplete"]))
