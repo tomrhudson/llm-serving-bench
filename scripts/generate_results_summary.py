@@ -431,11 +431,18 @@ def _bar_chart(baselines: list[dict[str, Any]]) -> str:
     return _svg_document("20-minute concurrency-8 soak throughput", "Aggregate output throughput for every published baseline.", width, height, "\n".join(parts))
 
 
+def _latest_measurement_date(baselines: list[dict[str, Any]]) -> str:
+    return max(
+        max(item["date"], (item.get("external_evals") or {}).get("date", ""))
+        for item in baselines
+    )
+
+
 def _model_guide_markdown(
     models: list[dict[str, Any]], baselines: list[dict[str, Any]]
 ) -> str:
     by_id = {item["id"]: item for item in baselines}
-    newest = max(item["date"] for item in baselines)
+    newest = _latest_measurement_date(baselines)
     overview_rows = []
     sections = []
 
@@ -627,7 +634,7 @@ def _summary_markdown(
         f'{model["alternative_source"]} | {model["alternative_source_note"]} |'
         for model in models
     ]
-    newest = max(item["date"] for item in baselines)
+    newest = _latest_measurement_date(baselines)
     return f'''# Published benchmark results
 
 This page compares the curated, sanitized baselines in this repository. It is

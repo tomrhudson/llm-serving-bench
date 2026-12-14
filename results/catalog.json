@@ -4076,7 +4076,7 @@
         }
       },
       "id": "glm53-flash-tf130-p4-tools-off",
-      "label": "GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, thinking off)",
+      "label": "GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools and agents, thinking off)",
       "chart_label": "GLM-5.3 tools off",
       "date": "2026-12-13",
       "report": "2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md",
@@ -4202,6 +4202,25 @@
           }
         ],
         "report": "2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md"
+      },
+      "external_evals": {
+        "date": "2026-12-14",
+        "report": "2026-12-14-glm53-flash-2x-agent-pilots.md",
+        "scope": "Terminus 2 with thinking off. Each task had one attempt, up to 32 turns and 10 minutes. These local samples use a shorter budget than the full benchmarks.",
+        "benchmarks": [
+          {
+            "name": "Terminal-Bench 4.1",
+            "source": "https://github.com/harbor-framework/terminal-bench/tree/4070d6cef56a7d20cb5dc98d5e10ada88a6b9440",
+            "result": "0/10 tasks passed",
+            "notes": "All ten tasks were graded. Eight timed out, one reached the turn limit and one failed after submission."
+          },
+          {
+            "name": "SWE-sweep",
+            "source": "https://github.com/facebookresearch/swe-sweep/tree/3cd65a2d8dd9275da8ec24963aa807ebff9243f2",
+            "result": "0/10 dateutil subtasks resolved",
+            "notes": "One repository. The agent reached the turn limit with an empty patch after 209 seconds."
+          }
+        ]
       },
       "measured_at": "2026-12-13T18:45:18-05:00"
     },
