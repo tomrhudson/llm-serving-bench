@@ -97,3 +97,19 @@ test('homepage ranks the five fastest measured single-stream configurations', ()
   assert.deepEqual([...table.matchAll(/href="\/models\/([^/]+)\/"/g)].map(m => m[1]), leaders.map(([id]) => id));
   assert.deepEqual([...table.matchAll(/<strong>([\d.,]+)<\/strong>/g)].map(m => m[1]), leaders.map(([, rate]) => number(rate)));
 });
+
+test('external pilots link their report and show each benchmark on the model page and latest pilot on home', () => {
+  const pilots = baselines.filter(b => b.external_evals)
+    .sort((a, b) => b.external_evals.date.localeCompare(a.external_evals.date));
+  for (const [i, b] of pilots.entries()) {
+    const pages = [read(`../dist/models/${b.id}/index.html`)];
+    if (!i) pages.push(read('../dist/index.html'));
+    for (const html of pages) {
+      assert.ok(html.includes(b.external_evals.report), b.id);
+      for (const row of b.external_evals.benchmarks) {
+        assert.ok(html.includes(row.name), row.name);
+        if (typeof row.result === 'string') assert.ok(html.includes(row.result), row.name);
+      }
+    }
+  }
+});
