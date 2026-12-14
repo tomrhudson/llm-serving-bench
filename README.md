@@ -242,9 +242,21 @@ judge settings from the released leaderboard and are not comparable with it.
 
 Run these optional profiles separately from the standard suite. They use
 [Harbor](https://github.com/harbor-framework/harbor) 0.28.0 with Terminus 2,
-one attempt, temperature zero, up to 32 turns and 600 agent seconds per task.
-The model endpoint supplies its default reasoning settings. Record those
-settings, checkpoint, template and runtime alongside each report.
+one attempt per task and temperature zero. Choose the same protocol for both
+profiles and record the effective reasoning settings, checkpoint, template
+and runtime alongside each report.
+
+| Protocol | Agent time per task | Turn limit | Reasoning |
+| --- | ---: | ---: | --- |
+| `pilot` (default) | 10 minutes | 32 | Endpoint defaults |
+| `extended-low` | 60 minutes | 128 | Requests thinking enabled and low reasoning effort |
+
+For `extended-low`, add `--protocol extended-low` and use a fresh run ID
+such as `"extended-low-$profile"` in the example below. The endpoint must
+support `chat_template_kwargs.enable_thinking=true` and `reasoning_effort=low`.
+Check the server logs for the effective settings. A comparison with the
+default pilot changes both the budget and reasoning, so it cannot isolate
+the effect of either change.
 
 | Profile | Sample | Measurement |
 | --- | --- | --- |

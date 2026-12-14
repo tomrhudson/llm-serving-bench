@@ -38,6 +38,35 @@ class AgentPilotTests(unittest.TestCase):
         self.assertEqual(self.config["n_concurrent_trials"], 3)
         self.assertEqual(self.config["agents"][0]["override_timeout_sec"], 600)
         self.assertTrue(self.config["environment"]["delete"])
+        self.assertNotIn("llm_call_kwargs", self.config["agents"][0]["kwargs"])
+
+    def test_extended_low_requests_thinking_and_separates_protocols(self):
+        extended = pilots.job([Path(n) for n in self.names], "local",
+                              "http://example.test/v1", self.root, "extended-low")
+        agent = extended["agents"][0]
+        self.assertEqual(agent["override_timeout_sec"], 3600)
+        self.assertEqual(agent["kwargs"]["max_turns"], 128)
+        self.assertEqual(agent["kwargs"]["llm_call_kwargs"]["extra_body"], {
+            "chat_template_kwargs": {"enable_thinking": True},
+            "reasoning_effort": "low",
+        })
+        for field in ("tasks", "environment", "n_samples", "n_concurrent_trials"):
+            self.assertEqual(extended[field], self.config[field])
+        self.result["config"]["agent"] = agent
+        self.write(0)
+        self.assertEqual(self.summary()["graded"], 0)
+        summary = pilots.summarize(self.root, "terminal", "local", "extended-low")
+        self.assertEqual(summary["graded"], 1)
+        self.assertEqual(summary["requested_reasoning_effort"], "low")
+        self.assertEqual((summary["seconds"], summary["max_turns"]), (3600, 128))
+
+    def test_extended_low_rejects_missing_thinking_or_changed_effort(self):
+        for change in ({"reasoning_effort": "high"}, {"chat_template_kwargs": {}}):
+            agent = self.result["config"]["agent"]
+            agent.update(pilots.agent_settings("extended-low"))
+            agent["kwargs"]["llm_call_kwargs"]["extra_body"].update(change)
+            with self.assertRaises(ValueError):
+                pilots.grade(self.result, "terminal", "local", "extended-low")
 
     def test_complete_and_sanitized(self):
         for index, name in enumerate(self.names):
