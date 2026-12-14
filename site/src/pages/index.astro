@@ -1,6 +1,6 @@
 ---
 import '../styles/home.css';
-import { latestBenchmark } from '../lib/latest.js';
+import { latestBenchmark, latestPilotFirst } from '../lib/latest.js';
 import EvaluationBadges from '../components/EvaluationBadges.astro';
 import ExternalBenchmarkPilots from '../components/ExternalBenchmarkPilots.astro';
 import InstallDialog from '../components/InstallDialog.astro';
@@ -17,7 +17,7 @@ const latest = sample?.config;
 const tool = sample?.tool;
 const attempts = tool && tool.scenarios_per_trial * tool.trials;
 const latestPilot = baselines.filter((config) => config.external_evals)
-  .sort((a, b) => b.external_evals.date.localeCompare(a.external_evals.date))[0];
+  .sort(latestPilotFirst)[0];
 const measuredDecode = sample?.decode ?? [];
 const maxRate = Math.max(1, ...measuredDecode.map((row) => row.output_tps));
 ---
