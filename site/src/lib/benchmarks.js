@@ -1,4 +1,5 @@
 import { comparableTool } from '../ask/discovery.js';
+import { newestFirst } from './latest.js';
 import catalog from '../../../results/catalog.json';
 import suite from '../../../configs/qwen-native-standard.json';
 
@@ -155,7 +156,7 @@ export const baselines = catalog.baselines.map((baseline) => {
     toolStatus: tool?.status ?? 'unavailable',
     comparativeTool: comparableTool(tool),
   };
-}).sort((a, b) => b.date.localeCompare(a.date));
+}).sort(newestFirst);
 
 // Send only curated fields needed by the advisor to the browser.
 export function advisorCatalog() {

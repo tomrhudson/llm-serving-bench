@@ -122,7 +122,7 @@ test('advisor workload defaults, explicit requirements and reset stay consistent
 
 test('tool-only GLM retests retain their scores outside the standard rankings', () => {
   const runs = catalog.filter(b => b.id.startsWith('glm53-flash-tf130-p4-tools-'));
-  assert.deepEqual(runs.map(b => b.tool_eval.score_mean).sort(), [96, 99]);
+  assert.deepEqual(runs.map(b => b.tool_eval.score_mean).sort((a, b) => a - b), [96, 99, 100]);
   const ranked = ask('Best tool score');
   for (const run of runs) {
     assert.equal(run.comparativeTool, false);

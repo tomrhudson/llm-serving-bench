@@ -152,6 +152,9 @@ const toolCaveat = config.safetyGate === 'failed' ? 'This configuration failed a
             </EvaluationChip>
             <EvaluationChip status={config.safetyGate}>Safety gate {config.safetyGate}</EvaluationChip>
           </div>
+          {tool.prompt_tuned && (
+            <p class="benchmark-caveat">Prompt tuned on these scenarios. {tool.prompt_instruction && <>The client added “{tool.prompt_instruction}”</>}</p>
+          )}
           <p>{config.comparativeTool
             ? 'Compare only against complete results with 100% completion under the same protocol ID.'
             : 'Comparisons require complete results with 100% completion under the same protocol ID. This run is retained as individual evidence.'}</p>

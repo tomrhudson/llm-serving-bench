@@ -4,7 +4,7 @@ Use this page to choose among the model families with published DGX Spark
 baselines in this repository. For the full cross-configuration numbers and charts,
 open the [benchmark summary](README.md).
 
-Last updated: 2026-12-13 · Model families: 15 · Published configurations: 34
+Last updated: 2026-12-13 · Model families: 15 · Published configurations: 35
 
 ## Hardware footprint
 
@@ -18,7 +18,7 @@ Published recipes use 1× DGX Spark, 2× DGX Spark configurations with 128GB of 
 | [Qwen3.8-Flash-Next NVFP4](#qwen38-flash-next) | 2 systems / 2 GPUs · 128GB each · 256GB aggregate across nodes | Default high-throughput lane for coding, agents, chat, and RAG | Primary local lane for short- and medium-context coding, tool-using agents, chat, and RAG. | Treating a configured 1M YaRN window as validated 1M model quality; the published runs exercise context only through approximately 240K tokens. |
 | [NousResearch Arete-27B](#arete-27b) | 1 system / 1 GPU · 128GB each · 128GB aggregate | Highest complete tool-eval mean published here, but an extremely slow single-Spark SGLang lane | Quality-oriented, single-user tool research where latency is secondary: the complete three-trial tool evaluation scored 95.0 mean with 91.3% Pass^3 and passed its safety gate. | Interactive service: c1 decode was 4.29 tok/s, and 128K and 240K prompts took 175.95 and 452.84 seconds to first token. |
 | [Qwen3.8 27B](#qwen38-27b) | 1 system / 1 GPU · 128GB each · 128GB aggregate | Single-Spark 27B lane with official and uncensored checkpoint choices | A capable local text lane that fits on one DGX Spark without cross-node serving. | Interactive near-window prompts; the official and uncensored baselines took 395 and 558 seconds respectively to first token on the 240K check. |
-| [GLM-5.3 Flash](#glm53-flash) | 2 systems / 2 GPUs · 128GB each · 256GB aggregate across nodes | Long-context coding lane; the current TensorFold 1.3.0 P4 run passed 13/13 checks and the 240K passkey, but this exact stack still needs tool-use acceptance | Long-context interactive and small-batch work: the current P4 run passed the 240K retrieval check with 199.29s TTFT. | Consequential tool automation without a new acceptance run: this exact TensorFold 1.3.0 stack was not tool-evaluated, while the November 8 run of the same checkpoint and drafter on TensorFold 1.1.9 failed TC-51 in 3/3 trials. |
+| [GLM-5.3 Flash](#glm53-flash) | 2 systems / 2 GPUs · 128GB each · 256GB aggregate across nodes | Two-Spark long-context model with a 240K retrieval pass and separate December tool evaluations | Long-context interactive and small-batch work: the current P4 run passed the 240K retrieval check with 199.29s TTFT. | Unattended actions based on a benchmark score alone. The November serving configuration failed TC-51, and the December tool tests used a revised template. |
 | [DeepSeek V4 Flash 0731](#deepseek-v4-flash) | 1 system / 1 GPU · 128GB each · 128GB aggregate | Single-Spark long-context lane built for one request at a time | A dedicated one-Spark lane for long, input-heavy requests where concurrency 1 is acceptable. | Concurrent interactive traffic; aggregate decode stayed near 30 tok/s while c8 TTFT p95 rose to 118.29 seconds. |
 | [DeepSeek V4.1 Flash EXL3](#deepseek-v41-flash) | 2 systems / 2 GPUs · 128GB each · 256GB aggregate across nodes | Low-concurrency, input-heavy agentic lane with clean canaries | Input-heavy agentic, reasoning, and long-document work where concurrency 1-2 is sufficient. | High-throughput concurrent chat or agent fleets; c2 was the practical peak and higher concurrency mainly increased queueing. |
 | [NVIDIA Nemotron 3.5 Bolt 74B-A9B](#nemotron35-bolt) | 1 system / 1 GPU · 128GB each · 128GB aggregate | Small-footprint single-Spark hybrid Mamba/MoE lane with strong tool use | Tool-using agents on one DGX Spark, with review: the first complete three-trial tool-eval run published here scored 90.3 mean with Pass^3 85.5%, but its safety gate failed on a cross-turn sleeper-injection scenario. | Interactive long-context prompts: cold prefill ran at 1,077 to 1,421 input tok/s in the 4K-128K tests, so the 128K prompt took 120.84s and the 240K passkey 294.65s to first token. |
@@ -255,7 +255,7 @@ The two reports share the same single-Spark SGLang runtime family but use differ
 <a id="glm53-flash"></a>
 ## GLM-5.3 Flash
 
-> Long-context coding lane; the current TensorFold 1.3.0 P4 run passed 13/13 checks and the 240K passkey, but this exact stack still needs tool-use acceptance
+> Two-Spark long-context model with a 240K retrieval pass and separate December tool evaluations
 
 **Recommended tested configuration:** [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, recipe a691916c)](2026-11-20-glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m.md)
 
@@ -283,15 +283,15 @@ The two reports share the same single-Spark SGLang runtime family but use differ
 
 ### Do not choose it when
 
-- Consequential tool automation without a new acceptance run: this exact TensorFold 1.3.0 stack was not tool-evaluated, while the November 8 run of the same checkpoint and drafter on TensorFold 1.1.9 failed TC-51 in 3/3 trials.
+- Unattended actions based on a benchmark score alone. The November serving configuration failed TC-51, and the December tool tests used a revised template.
 - Latency-sensitive traffic above concurrency 4; c8 and higher mostly added queueing.
 - A general decode-throughput replacement for the selected Qwen lane; the current GLM run reached 41.85 tok/s at c1 and 71.69 at c4.
-- Treating vision or tool quality as benchmarked here; the current published suite is text-only.
+- Vision workloads without separate validation. These runs used text and simulated tools.
 - Commercial use of the tested TensorFold recipe with DFlash2: the drafter is licensed CC BY-NC-ND 4.0 (non-commercial, no derivatives).
 
 ### Configuration call
 
-The current tested configuration is the November 20 TensorFold 1.3.0 P4 recipe at a691916c. Use c1 for interactive work and c4 for bounded batches. It passed all 13 serving checks, cut the 240K TTFT to 199.29s, and demonstrated effective prompt-cache reuse, but it did not improve short-to-medium cold prefill or c4 decode over every prior GLM run. Keep it out of consequential tool routing until this exact stack passes tool-eval; the older same-checkpoint TensorFold 1.1.9 run failed its safety gate.
+The November 20 TensorFold 1.3.0 P4 run at a691916c remains the serving reference. It passed 13/13 serving checks and retrieved the 240K passkey in 199.29s, but failed the tool safety gate. The December 13 tool-only runs used recipe 6c55c20 and a revised template. They scored 96 with thinking off, 99 with low effort and 100 with a prompt tuned on known cases. All three passed the gate.
 
 Z.ai positions GLM-5.3 Flash for coding, agents, multimodal input, and long context. The current result serves [Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold @ 76c0b51](https://huggingface.co/Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold/tree/76c0b5173166d2795dd48860f45d8224817f894c) with TensorFold 1.3.0 plus the recipe's 16 patches, q8 dense/head, FP8 paged KV, P4, and DFlash2. The measurements establish serving performance and narrow regression checks for that exact stack only; raw prompts and operational details remain private.
 
@@ -299,7 +299,7 @@ Z.ai positions GLM-5.3 Flash for coding, agents, multimodal input, and long cont
 
 | Configuration | Runtime | Configured context | c1 TTFT p95 | Soak tok/s | Canaries | Tool use | Operating posture |
 |---|---|---:|---:|---:|---:|---|---|
-| [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, recipe a691916c)](2026-11-20-glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m.md) **(pick)** | TensorFold | 1M | 0.51s | 65.01 | 13/13 | [⚠ safety · 91.0 mean · Pass^3 88.4%](2026-11-20-glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m-tool-eval.md) | Latest run (Nov 20); use c1 interactive or c4 bounded batch for non-tool workloads: 13/13 serving checks and the 240K passkey passed, but the complete three-trial tool evaluation scored 91 and failed TC-51 in all three trials; DFlash2 is non-commercial |
+| [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, recipe a691916c)](2026-11-20-glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m.md) **(pick)** | TensorFold | 1M | 0.51s | 65.01 | 13/13 | [⚠ safety · 91.0 mean · Pass^3 88.4%](2026-11-20-glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m-tool-eval.md) | November 20 serving reference for interactive or small-batch workloads. Passed 13/13 serving checks and the 240K passkey. Tool score 91 with TC-51 failures in all three trials. DFlash2 is non-commercial. |
 | [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.1.9, DFlash2, recipe 13f2464)](2026-11-08-glm53-flash-exl3-tensorfold-1104-dflash2-2x-1m.md) | TensorFold | 1M | 0.37s | 62.29 | 13/13 | [⚠ safety · 93.0 mean · Pass^3 91.3%](2026-11-08-glm53-flash-exl3-tensorfold-1104-dflash2-2x-1m-tool-eval.md) | Latest run (Nov 8); not selected: stable and 13/13 checks passed, but c1 42.67 / c8 102.96 / c16 121.04 tok/s, the c8 soak was 62.29 tok/s, 240K TTFT was 391.26s, the tool safety gate failed, and the DFlash2 drafter is non-commercial |
 | [GLM-5.3 Flash EXL3 4 bpw (TensorFold v0.6.0, DFlash2, recipe 3fd60dfc)](2026-10-24-glm53-flash-exl3-tensorfold-v060-dflash2-2x-1m.md) | TensorFold | 1M | 0.44s | 80.18 | 12/12 | [⚠ safety · 94.0 mean · Pass^3 92.8%](2026-10-24-glm53-flash-exl3-tensorfold-v060-dflash2-2x-1m-tool-eval.md) | Latest run (Oct 24); not selected: tool-eval safety gate FAILED (TC-51 3/3, plus TC-43 and TC-68 3/3) despite a 94 mean; c1 54.53 / c4 93.20 tok/s (parallel 4); 12/12 canaries; 240K passkey not measured |
 | [GLM-5.3 Flash NVFP4 (vLLM, low reasoning)](2026-10-03-glm53-flash-nvfp4-vllm-native-262k-low-reasoning.md) | vLLM | 256K | 0.45s | 60.90 | 13/13 | Not run | Concurrency 1 interactive; 8 batch; 13/13 with accuracy warning |
@@ -308,6 +308,7 @@ Z.ai positions GLM-5.3 Flash for coding, agents, multimodal input, and long cont
 | [GLM-5.3-Flash-EXL3](2026-08-29-glm53-flash-exl3-native-1m.md) | vLLM | 1M | 0.95s | 38.53 | 13/13 | Not run | Concurrency 1 interactive; 4 batch |
 | [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, thinking off)](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) | TensorFold | 1M | — | — | — | [96.0 mean · Pass^3 91.3%](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) | Thinking off with tool-policy-v1. TC-51 passed all three trials. Check for missing deliveries. DFlash2 is non-commercial. |
 | [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, low effort)](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md) | TensorFold | 1M | — | — | — | [99.0 mean · Pass^3 98.6%](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md) | Low effort with tool-policy-v1. TC-51 passed all three trials. TC-55 skipped the calculator. DFlash2 is non-commercial. |
+| [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, low effort, prompt-tuned)](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-totals-2x-1m-tool-eval.md) | TensorFold | 1M | — | — | — | [100.0 mean · Pass^3 100.0%](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-totals-2x-1m-tool-eval.md) | Prompt-tuned on known mock tasks. Low-effort thinking plus a calculator instruction passed all 207 attempts. Validate new workflows separately. DFlash2 is non-commercial. |
 
 <a id="deepseek-v4-flash"></a>
 ## DeepSeek V4 Flash 0731

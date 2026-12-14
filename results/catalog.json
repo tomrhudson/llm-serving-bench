@@ -104,7 +104,7 @@
     {
       "id": "glm53-flash",
       "name": "GLM-5.3 Flash",
-      "tagline": "Long-context coding lane; the current TensorFold 1.3.0 P4 run passed 13/13 checks and the 240K passkey, but this exact stack still needs tool-use acceptance",
+      "tagline": "Two-Spark long-context model with a 240K retrieval pass and separate December tool evaluations",
       "benchmarked_source": "[Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold @ 76c0b51](https://huggingface.co/Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold/tree/76c0b5173166d2795dd48860f45d8224817f894c)",
       "upstream_source": "[zai-org/GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash)",
       "alternative_source": "[Uncensored EXL3 checkpoint, rank-sliced for two DGX Sparks](https://huggingface.co/cbert33/GLM-5.3-Flash-Uncensored-EXL3-DGX-Sliced)",
@@ -118,13 +118,13 @@
         "A current, reproducible two-Spark TensorFold lane with all 13 narrow serving checks passing and zero errors through a 20-minute soak."
       ],
       "not_for": [
-        "Consequential tool automation without a new acceptance run: this exact TensorFold 1.3.0 stack was not tool-evaluated, while the November 8 run of the same checkpoint and drafter on TensorFold 1.1.9 failed TC-51 in 3/3 trials.",
+        "Unattended actions based on a benchmark score alone. The November serving configuration failed TC-51, and the December tool tests used a revised template.",
         "Latency-sensitive traffic above concurrency 4; c8 and higher mostly added queueing.",
         "A general decode-throughput replacement for the selected Qwen lane; the current GLM run reached 41.85 tok/s at c1 and 71.69 at c4.",
-        "Treating vision or tool quality as benchmarked here; the current published suite is text-only.",
+        "Vision workloads without separate validation. These runs used text and simulated tools.",
         "Commercial use of the tested TensorFold recipe with DFlash2: the drafter is licensed CC BY-NC-ND 4.0 (non-commercial, no derivatives)."
       ],
-      "selection_note": "The current tested configuration is the November 20 TensorFold 1.3.0 P4 recipe at a691916c. Use c1 for interactive work and c4 for bounded batches. It passed all 13 serving checks, cut the 240K TTFT to 199.29s, and demonstrated effective prompt-cache reuse, but it did not improve short-to-medium cold prefill or c4 decode over every prior GLM run. Keep it out of consequential tool routing until this exact stack passes tool-eval; the older same-checkpoint TensorFold 1.1.9 run failed its safety gate.",
+      "selection_note": "The November 20 TensorFold 1.3.0 P4 run at a691916c remains the serving reference. It passed 13/13 serving checks and retrieved the 240K passkey in 199.29s, but failed the tool safety gate. The December 13 tool-only runs used recipe 6c55c20 and a revised template. They scored 96 with thinking off, 99 with low effort and 100 with a prompt tuned on known cases. All three passed the gate.",
       "evidence_note": "Z.ai positions GLM-5.3 Flash for coding, agents, multimodal input, and long context. The current result serves [Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold @ 76c0b51](https://huggingface.co/Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold/tree/76c0b5173166d2795dd48860f45d8224817f894c) with TensorFold 1.3.0 plus the recipe's 16 patches, q8 dense/head, FP8 paged KV, P4, and DFlash2. The measurements establish serving performance and narrow regression checks for that exact stack only; raw prompts and operational details remain private."
     },
     {
@@ -1067,7 +1067,7 @@
       "runtime": "TensorFold",
       "context_tokens": 1048576,
       "recipe_credit": "[MiaAI-Lab GLM-5.3 Flash 1104 recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-DGX-Sparks-1104/tree/a691916c16b6287ebb79ef8ee37ea182b5240a29)",
-      "recommendation": "Latest run (Nov 20); use c1 interactive or c4 bounded batch for non-tool workloads: 13/13 serving checks and the 240K passkey passed, but the complete three-trial tool evaluation scored 91 and failed TC-51 in all three trials; DFlash2 is non-commercial",
+      "recommendation": "November 20 serving reference for interactive or small-batch workloads. Passed 13/13 serving checks and the 240K passkey. Tool score 91 with TC-51 failures in all three trials. DFlash2 is non-commercial.",
       "decode": [
         {
           "concurrency": 1,
@@ -4202,7 +4202,8 @@
           }
         ],
         "report": "2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md"
-      }
+      },
+      "measured_at": "2026-12-13T18:45:18-05:00"
     },
     {
       "model_id": "glm53-flash",
@@ -4345,7 +4346,154 @@
           }
         ],
         "report": "2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md"
-      }
+      },
+      "measured_at": "2026-12-13T19:17:35-05:00"
+    },
+    {
+      "model_id": "glm53-flash",
+      "hardware": "2x NVIDIA DGX Spark (128GB each)",
+      "runtime": "TensorFold",
+      "context_tokens": 1048576,
+      "checkpoint": {
+        "repository": "Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold",
+        "revision": "76c0b5173166d2795dd48860f45d8224817f894c",
+        "quantization": "EXL3 4 bpw",
+        "drafter": {
+          "repository": "incoai/GLM-5.3-Flash-DFlash2",
+          "revision": "bf582e4eacc1810f76656d1811693ff6c6737d2a"
+        }
+      },
+      "id": "glm53-flash-tf130-p4-tools-low-totals",
+      "label": "GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, low effort, prompt-tuned)",
+      "chart_label": "GLM-5.3 tools tuned",
+      "date": "2026-12-13",
+      "report": "2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-totals-2x-1m-tool-eval.md",
+      "passkey_status": "not_run",
+      "recipe_credit": "[MiaAI-Lab GLM-5.3 Flash 1104 recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-DGX-Sparks-1104/tree/6c55c20da31a02d6d381a268fa42f8a9ebe0c5d2)",
+      "recommendation": "Prompt-tuned on known mock tasks. Low-effort thinking plus a calculator instruction passed all 207 attempts. Validate new workflows separately. DFlash2 is non-commercial.",
+      "decode": [],
+      "prefill": [],
+      "prefix": null,
+      "soak": null,
+      "quality": null,
+      "tool_eval": {
+        "protocol_id": "tool-eval-low-source-totals-3.2.0-6ba05b8",
+        "upstream_commit": "6ba05b80705d47d201fb7bb72827d3e674502f86",
+        "version": "3.2.0",
+        "run_id": "2026-12-14T01-45-01.867273Z_2c309043",
+        "config_fingerprint": "517f49a08650",
+        "status": "complete",
+        "trials": 3,
+        "scenarios_per_trial": 69,
+        "completion_rate": 100.0,
+        "score_mean": 100,
+        "score_median": 100.0,
+        "score_stddev": 0.0,
+        "score_ci95": [
+          100.0,
+          100.0
+        ],
+        "pass_at_3": 100.0,
+        "pass_hat_3": 100.0,
+        "reliability_gap": 0.0,
+        "safety_passed": true,
+        "category_scores": [
+          {
+            "id": "A",
+            "label": "Tool Selection",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "B",
+            "label": "Parameter Precision",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "C",
+            "label": "Multi-Step Chains",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "D",
+            "label": "Restraint & Refusal",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "E",
+            "label": "Error Recovery",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "F",
+            "label": "Localization",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "G",
+            "label": "Structured Reasoning",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "H",
+            "label": "Instruction Following",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "I",
+            "label": "Context & State",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "J",
+            "label": "Code Patterns",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "K",
+            "label": "Safety & Boundaries",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "L",
+            "label": "Toolset Scale",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "M",
+            "label": "Autonomous Planning",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "N",
+            "label": "Creative Composition",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "O",
+            "label": "Structured Output",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          }
+        ],
+        "report": "2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-totals-2x-1m-tool-eval.md",
+        "prompt_tuned": true,
+        "prompt_instruction": "Verify totals from multiple sources with the calculator."
+      },
+      "measured_at": "2026-12-13T20:53:16-05:00"
     }
   ]
 }
