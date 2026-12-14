@@ -4,7 +4,7 @@ Use this page to choose among the model families with published DGX Spark
 baselines in this repository. For the full cross-configuration numbers and charts,
 open the [benchmark summary](README.md).
 
-Last updated: 2026-12-13 · Model families: 15 · Published configurations: 35
+Last updated: 2026-12-14 · Model families: 15 · Published configurations: 35
 
 ## Hardware footprint
 
@@ -306,7 +306,7 @@ Z.ai positions GLM-5.3 Flash for coding, agents, multimodal input, and long cont
 | [GLM-5.3 Flash EXL3/TR3 4 bpw (TensorFold v0.6.0)](2026-10-01-glm53-flash-exl3-tensorfold-v060-1m.md) | TensorFold | 1M | 0.41s | 84.90 | 10/13 | Not run | Concurrency 1 interactive; 4 batch; 10/13 quality |
 | [GLM-5.3 Flash EXL3/TR3 4 bpw (refreshed recipe)](2026-09-15-glm53-flash-exl3-tr3-4bpw-850k.md) | vLLM | 850K | 1.27s | 21.88 | 13/13 | Not run | Concurrency 1 interactive; 4 batch; Socket |
 | [GLM-5.3-Flash-EXL3](2026-08-29-glm53-flash-exl3-native-1m.md) | vLLM | 1M | 0.95s | 38.53 | 13/13 | Not run | Concurrency 1 interactive; 4 batch |
-| [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, thinking off)](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) | TensorFold | 1M | — | — | — | [96.0 mean · Pass^3 91.3%](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) | Thinking off with tool-policy-v1. TC-51 passed all three trials. Check for missing deliveries. DFlash2 is non-commercial. |
+| [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools and agents, thinking off)](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) | TensorFold | 1M | — | — | — | [96.0 mean · Pass^3 91.3%](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) | Thinking off with tool-policy-v1. TC-51 passed all three trials. Check for missing deliveries. DFlash2 is non-commercial. |
 | [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, low effort)](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md) | TensorFold | 1M | — | — | — | [99.0 mean · Pass^3 98.6%](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md) | Low effort with tool-policy-v1. TC-51 passed all three trials. TC-55 skipped the calculator. DFlash2 is non-commercial. |
 | [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, low effort, prompt-tuned)](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-totals-2x-1m-tool-eval.md) | TensorFold | 1M | — | — | — | [100.0 mean · Pass^3 100.0%](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-totals-2x-1m-tool-eval.md) | Prompt-tuned on known mock tasks. Low-effort thinking plus a calculator instruction passed all 207 attempts. Validate new workflows separately. DFlash2 is non-commercial. |
 

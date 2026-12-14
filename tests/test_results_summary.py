@@ -71,6 +71,14 @@ class ResultsSummaryTests(unittest.TestCase):
         self.assertIn("Not run", summary)
         self.assertIn("| Tool-use evaluation | Not run |", guide)
 
+    def test_pilot_date_updates_catalog_without_redating_serving_measurements(self):
+        from scripts.generate_results_summary import _latest_measurement_date
+
+        rows = [{"date": "2026-12-12", "external_evals": {"date": "2026-12-14"}},
+                {"date": "2026-12-13"}]
+        self.assertEqual(_latest_measurement_date(rows), "2026-12-14")
+        self.assertEqual(rows[0]["date"], "2026-12-12")
+
     def test_capability_results_are_listed_by_configuration(self) -> None:
         from scripts.generate_results_summary import _format_capability_result
 
