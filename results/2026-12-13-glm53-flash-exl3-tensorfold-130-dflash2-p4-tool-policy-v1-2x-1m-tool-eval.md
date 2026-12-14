@@ -11,6 +11,13 @@ A separate replay with November’s evaluator also passed TC-51 three times afte
 the template change. The full December run used a newer evaluator and recipe.
 The five-point difference cannot be attributed to the template alone.
 
+The [low-effort follow-up](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md) scored 99/100 and passed
+the safety gate. It used the same server with two explicit request options.
+
+- Benchmarked checkpoint: [GLM-5.3 Flash EXL3 4 bpw](https://huggingface.co/Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold/tree/76c0b5173166d2795dd48860f45d8224817f894c)
+- Runtime: TensorFold 1.3.0 with DFlash2 for non-commercial use
+- Serving settings: TP=2, P4, FP8 KV, q8 dense and head, 1M window, custom tool-policy-v1 chat template. Thinking off by default.
+
 ## Three trials with thinking off
 
 | Trial | Points | Score | Full passes | Partial | Failed | Gate |

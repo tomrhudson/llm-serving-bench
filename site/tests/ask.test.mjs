@@ -1,3 +1,4 @@
+import { comparableTool } from '../src/ask/discovery.js';
 import { advisorQuery, changeChoice, defaults } from '../src/ask/advisor.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ const { baselines } = JSON.parse(read('../../results/catalog.json'));
 const catalog = baselines.map(b => ({
   ...b, modelId: b.model_id, sparks: parseInt(b.hardware), configuredTokens: b.context_tokens,
   c1: b.decode.find(d => d.concurrency === 1), engine: b.runtime.split(' ')[0],
-  comparativeTool: b.tool_eval?.status === 'complete' && b.tool_eval.completion_rate === 100,
+  comparativeTool: comparableTool(b.tool_eval),
   safetyGate: b.tool_eval?.safety_passed ? 'passed' : 'failed',
   tc51: b.tool_eval && read('../../results/' + b.tool_eval.report).match(/^\| TC-51 \| . \| (\w+) /m)?.[1],
 }));
@@ -117,4 +118,16 @@ test('advisor workload defaults, explicit requirements and reset stay consistent
   const noMatches = { ...agents, window: '1000000', hardware: 'one', retrieval: 'passed' };
   assert.equal(rank(catalog.map(b => ({ ...b, configuredTokens: 262144 })), advisorQuery(noMatches)).length, 0);
   assert.ok(rank(catalog, advisorQuery(defaults)).length);
+});
+
+test('tool-only GLM retests retain their scores outside the standard rankings', () => {
+  const runs = catalog.filter(b => b.id.startsWith('glm53-flash-tf130-p4-tools-'));
+  assert.deepEqual(runs.map(b => b.tool_eval.score_mean).sort(), [96, 99]);
+  const ranked = ask('Best tool score');
+  for (const run of runs) {
+    assert.equal(run.comparativeTool, false);
+    assert.equal(run.safetyGate, 'passed');
+    assert.equal(run.decode.length, 0);
+    assert.ok(!ranked.some(row => row.id === run.id));
+  }
 });

@@ -1,3 +1,4 @@
+import { comparableTool } from '../ask/discovery.js';
 import catalog from '../../../results/catalog.json';
 import suite from '../../../configs/qwen-native-standard.json';
 
@@ -152,7 +153,7 @@ export const baselines = catalog.baselines.map((baseline) => {
     recipe: recipe(baseline.recipe_credit ?? '', report),
     safetyGate: tool?.safety_passed == null ? 'unavailable' : tool.safety_passed ? 'passed' : 'failed',
     toolStatus: tool?.status ?? 'unavailable',
-    comparativeTool: tool?.status === 'complete' && tool.completion_rate === 100,
+    comparativeTool: comparableTool(tool),
   };
 }).sort((a, b) => b.date.localeCompare(a.date));
 
