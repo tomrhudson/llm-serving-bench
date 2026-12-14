@@ -1,3 +1,4 @@
+import { latestBenchmark, newestFirst } from '../src/lib/latest.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -52,15 +53,38 @@ test('comparison links round-trip selected IDs in order', () => {
   assert.deepEqual(url.searchParams.getAll('config'), ids);
 });
 
-test('homepage readout matches the latest measured sweep and its safety result', () => {
+test('latest benchmark uses measured time, including same-day tool runs', () => {
+  const tools = baselines.filter(b => b.id.startsWith('glm53-flash-tf130-p4-tools-'));
+  const fixture = [...tools].sort(newestFirst);
+  assert.deepEqual(fixture.map(b => b.id.split('-').at(-1)), ['totals', 'low', 'off']);
+  const newer = { ...fixture[0], date: '2026-12-14', measured_at: undefined,
+    tool_eval: { ...fixture[0].tool_eval, score_mean: 80 } };
+  assert.equal(latestBenchmark([fixture[0], newer].sort(newestFirst)).config, newer);
+  const sweep = baselines.find(b => b.decode.some(row => Number.isFinite(row.output_tps)));
+  const unfinished = { ...newer, tool_eval: { ...newer.tool_eval, status: 'incomplete' } };
+  const sample = latestBenchmark([unfinished, sweep]);
+  assert.equal(sample.config, sweep);
+  assert.deepEqual(sample.decode, sweep.decode.filter(row => Number.isFinite(row.output_tps)));
+  assert.equal(sample.tool, undefined);
+});
+
+test('homepage shows the latest result with metrics from that run only', () => {
   const home = read('../dist/index.html');
   const sample = home.split('<figure class="wrap sample">')[1].split('</figure>')[0];
-  const latest = baselines.filter(b => b.decode.some(row => Number.isFinite(row.output_tps)))
-    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const { config: latest, tool, decode } = latestBenchmark([...baselines].sort(newestFirst));
   assert.ok(sample.includes(`href="/models/${latest.id}/"`));
-  const measured = latest.decode.filter(row => Number.isFinite(row.output_tps));
-  assert.deepEqual([...sample.matchAll(/<dt>c(\d+)<\/dt><dd>([\d.,]+)/g)].map(m => m.slice(1)),
-    measured.map(row => [String(row.concurrency), number(row.output_tps)]));
+  assert.ok(sample.includes(`datetime="${latest.date}"`));
+  if (tool) {
+    assert.ok(sample.includes(`${tool.score_mean}/100`));
+    const attempts = tool.scenarios_per_trial * tool.trials;
+    assert.ok(sample.includes(`${attempts}/${attempts}`));
+    assert.ok(sample.includes(`${tool.pass_hat_3}%`));
+    assert.equal(sample.includes('Prompt-tuned'), Boolean(tool.prompt_tuned));
+    assert.doesNotMatch(sample, /Aggregate output|tok\/s|<dt>c\d+/);
+  } else {
+    assert.deepEqual([...sample.matchAll(/<dt>c(\d+)<\/dt><dd>([\d.,]+)/g)].map(m => m.slice(1)),
+      decode.map(row => [String(row.concurrency), number(row.output_tps)]));
+  }
   if (latest.tool_eval?.safety_passed != null) {
     assert.ok(sample.includes(`Safety gate ${latest.tool_eval.safety_passed ? 'passed' : 'failed'}`));
   }

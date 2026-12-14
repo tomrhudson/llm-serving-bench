@@ -21,7 +21,7 @@ const sourceLabel = recipe.label === 'Recipe' ? 'View recipe' : 'View model card
   data-configuration data-sparks={sparks} data-engine={config.engine}
   data-search={[config.model.name, config.label, config.runtime].join(' ').toLowerCase()}
   data-safety={config.safetyGate} data-tool={config.toolStatus}
-  data-decode={c1?.output_tps} data-sustained={soak?.output_tps} data-newest={Date.parse(config.date)}>
+  data-decode={c1?.output_tps} data-sustained={soak?.output_tps} data-newest={Date.parse(config.measured_at ?? config.date)}>
   <div class="card-top">
     <span class="chip chip--soft chip--accent hardware"><span class="hardware-icon" aria-hidden="true"></span>{sparks}× DGX Spark</span>
     <span class="chip chip--soft chip--default card-engine">{config.runtime}</span>

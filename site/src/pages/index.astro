@@ -1,5 +1,6 @@
 ---
 import '../styles/home.css';
+import { latestBenchmark } from '../lib/latest.js';
 import EvaluationBadges from '../components/EvaluationBadges.astro';
 import ExternalBenchmarkPilots from '../components/ExternalBenchmarkPilots.astro';
 import InstallDialog from '../components/InstallDialog.astro';
@@ -11,10 +12,13 @@ import { baselines, families, decodeWorkload, modelUrl, rate, repository } from 
 
 const leaders = baselines.filter(c => Number.isFinite(c.c1?.output_tps))
   .sort((a, b) => b.c1.output_tps - a.c1.output_tps).slice(0, 5);
-const latest = baselines.find((config) => config.decode.some(row => Number.isFinite(row.output_tps)));
+const sample = latestBenchmark(baselines);
+const latest = sample?.config;
+const tool = sample?.tool;
+const attempts = tool && tool.scenarios_per_trial * tool.trials;
 const latestPilot = baselines.filter((config) => config.external_evals)
   .sort((a, b) => b.external_evals.date.localeCompare(a.external_evals.date))[0];
-const measuredDecode = (latest?.decode ?? []).filter((row) => Number.isFinite(row.output_tps));
+const measuredDecode = sample?.decode ?? [];
 const maxRate = Math.max(1, ...measuredDecode.map((row) => row.output_tps));
 ---
 <Layout
@@ -36,7 +40,7 @@ const maxRate = Math.max(1, ...measuredDecode.map((row) => row.output_tps));
         alt="DGX Spark with a GB10 chip and 128 GB of memory" fetchpriority="high" />
     </div>
   </section>
-  {latest && measuredDecode.length > 0 && (
+  {latest && (
     <figure class="wrap sample">
       <figcaption>
         <span><b aria-hidden="true">❯_</b> Latest benchmark <time datetime={latest.date}>{latest.date}</time></span>
@@ -52,17 +56,48 @@ const maxRate = Math.max(1, ...measuredDecode.map((row) => row.output_tps));
           <EvaluationBadges config={latest} />
         </div>
         <div>
-          <p class="sample-unit">Aggregate output by concurrency &nbsp; / &nbsp; tok/s</p>
-          <dl class="sample-rows">
-            {measuredDecode.map((row, index) => (
-              <div class:list={{ 'peak-row': row.output_tps === maxRate }} style={`--delay:${index * 70}ms`}>
-                <dt>c{row.concurrency}</dt>
-                <dd>{rate(row.output_tps)}
-                  <span class="track" aria-hidden="true"><span style={`width:${row.output_tps / maxRate * 100}%`}></span></span>
-                </dd>
-              </div>
-            ))}
-          </dl>
+          {tool ? (
+            <>
+              <p class="sample-unit tool-unit">
+                <span>{tool.prompt_tuned ? 'Prompt-tuned tool use' : 'Tool use'}</span>
+                <span>{tool.scenarios_per_trial} scenarios × {tool.trials} trials</span>
+              </p>
+              <dl class="sample-rows tool-rows">
+                <div class="peak-row">
+                  <dt>Mean score</dt>
+                  <dd>{tool.score_mean}/100
+                    <span class="track" aria-hidden="true"><span style={`width:${tool.score_mean}%`}></span></span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Graded</dt>
+                  <dd>{attempts}/{attempts}
+                    <span class="track" aria-hidden="true"><span style={`width:${tool.completion_rate}%`}></span></span>
+                  </dd>
+                </div>
+                <div>
+                  <dt title="Scenarios passed in every trial">Pass³</dt>
+                  <dd>{tool.pass_hat_3}%
+                    <span class="track" aria-hidden="true"><span style={`width:${tool.pass_hat_3}%`}></span></span>
+                  </dd>
+                </div>
+              </dl>
+            </>
+          ) : (
+            <>
+              <p class="sample-unit">Aggregate output by concurrency &nbsp; / &nbsp; tok/s</p>
+              <dl class="sample-rows">
+                {measuredDecode.map((row, index) => (
+                  <div class:list={{ 'peak-row': row.output_tps === maxRate }} style={`--delay:${index * 70}ms`}>
+                    <dt>c{row.concurrency}</dt>
+                    <dd>{rate(row.output_tps)}
+                      <span class="track" aria-hidden="true"><span style={`width:${row.output_tps / maxRate * 100}%`}></span></span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
         </div>
       </div>
     </figure>
