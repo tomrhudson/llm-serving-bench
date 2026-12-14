@@ -1,4 +1,4 @@
-import { latestBenchmark, newestFirst } from '../src/lib/latest.js';
+import { latestBenchmark, latestPilotFirst, newestFirst } from '../src/lib/latest.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -98,9 +98,19 @@ test('homepage ranks the five fastest measured single-stream configurations', ()
   assert.deepEqual([...table.matchAll(/<strong>([\d.,]+)<\/strong>/g)].map(m => m[1]), leaders.map(([, rate]) => number(rate)));
 });
 
+test('same-day pilot order follows pilot timestamps independently of the serving dates', () => {
+  const earlier = { date: '2026-12-13', external_evals: {
+    date: '2026-12-14', measured_at: '2026-12-14T09:40:33-05:00',
+  }};
+  const later = { date: '2026-12-12', external_evals: {
+    date: '2026-12-14', measured_at: '2026-12-14T10:37:43-05:00',
+  }};
+  assert.deepEqual([earlier, later].sort(latestPilotFirst), [later, earlier]);
+});
+
 test('external pilots link their report and show each benchmark on the model page and latest pilot on home', () => {
   const pilots = baselines.filter(b => b.external_evals)
-    .sort((a, b) => b.external_evals.date.localeCompare(a.external_evals.date));
+    .sort(latestPilotFirst);
   for (const [i, b] of pilots.entries()) {
     const pages = [read(`../dist/models/${b.id}/index.html`)];
     if (!i) pages.push(read('../dist/index.html'));
@@ -109,6 +119,10 @@ test('external pilots link their report and show each benchmark on the model pag
       for (const row of b.external_evals.benchmarks) {
         assert.ok(html.includes(row.name), row.name);
         if (typeof row.result === 'string') assert.ok(html.includes(row.result), row.name);
+        else for (const run of row.result.runs) {
+          assert.ok(html.includes(run.label), row.name);
+          assert.ok(html.includes(run.score), row.name);
+        }
       }
     }
   }

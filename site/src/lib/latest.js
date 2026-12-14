@@ -4,6 +4,10 @@ export function newestFirst(a, b) {
     || (b.measured_at ? Date.parse(b.measured_at) : 0) - (a.measured_at ? Date.parse(a.measured_at) : 0);
 }
 
+export function latestPilotFirst(a, b) {
+  return newestFirst(a.external_evals, b.external_evals);
+}
+
 export function latestBenchmark(baselines) {
   for (const config of baselines) {
     const decode = config.decode.filter(row => Number.isFinite(row.output_tps));

@@ -327,10 +327,14 @@ cover Terminal-Bench 4.1 and SWE-sweep on the same thinking-off deployment.
 Eight of ten terminal tasks reached the ten-minute deadline. The report
 separates timeouts, turn limits and submitted work that failed verification.
 
+The [extended low-effort comparison](results/2026-12-14-glm53-flash-2x-extended-low.md)
+repeated the same tasks with 60 minutes and 128 turns per attempt.
+It compares verifier results, timeouts, shell activity and estimated GPU energy.
+
 <!-- baselines:start -->
 
 - 2026-12-13 · [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools and agents, thinking off)](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) · [Tool eval complete, safety passed](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md)
-- 2026-12-13 · [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, low effort)](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md) · [Tool eval complete, safety passed](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md)
+- 2026-12-13 · [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools and agents, low effort)](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md) · [Tool eval complete, safety passed](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md)
 - 2026-12-13 · [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, low effort, prompt-tuned)](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-totals-2x-1m-tool-eval.md) · [Tool eval complete, safety passed](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-totals-2x-1m-tool-eval.md)
 - 2026-11-21 · [Inkling 2 Mini NVFP4 (vLLM, DSpark7, 1 Spark, 262K)](results/2026-11-21-inkling-2-mini-nvfp4-vllm-1spark-262k.md) · [Tool eval complete, safety failed](results/2026-11-21-inkling-2-mini-nvfp4-vllm-1spark-262k-tool-eval.md)
 - 2026-11-21 · [Qwen3.8-Flash-Next NVIDIA NVFP4 (vLLM 0.34.0, BF16 KV)](results/2026-11-21-qwen38-flash-next-nvfp4-vllm034-2x-262k.md) · [Tool eval complete, safety failed](results/2026-11-21-qwen38-flash-next-nvfp4-vllm034-2x-262k-tool-eval.md)
