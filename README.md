@@ -257,8 +257,12 @@ the upstream base model, and one community uncensored/abliterated alternative.
 Alternative checkpoints are discovery links only unless an individual report
 explicitly benchmarks them.
 
+GLM-5.3 Flash scored [96/100 with thinking off](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) and [99/100 with low effort](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md) on December 13. Both passed the safety gate on tool-eval-bench v3.2.0.
+
 <!-- baselines:start -->
 
+- 2026-12-13 · [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, thinking off)](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) · [Tool eval complete, safety passed](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md)
+- 2026-12-13 · [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, low effort)](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md) · [Tool eval complete, safety passed](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md)
 - 2026-11-21 · [Inkling 2 Mini NVFP4 (vLLM, DSpark7, 1 Spark, 262K)](results/2026-11-21-inkling-2-mini-nvfp4-vllm-1spark-262k.md) · [Tool eval complete, safety failed](results/2026-11-21-inkling-2-mini-nvfp4-vllm-1spark-262k-tool-eval.md)
 - 2026-11-21 · [Qwen3.8-Flash-Next NVIDIA NVFP4 (vLLM 0.34.0, BF16 KV)](results/2026-11-21-qwen38-flash-next-nvfp4-vllm034-2x-262k.md) · [Tool eval complete, safety failed](results/2026-11-21-qwen38-flash-next-nvfp4-vllm034-2x-262k-tool-eval.md)
 - 2026-11-20 · [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, recipe a691916c)](results/2026-11-20-glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m.md) · [Tool eval complete, safety failed](results/2026-11-20-glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m-tool-eval.md)

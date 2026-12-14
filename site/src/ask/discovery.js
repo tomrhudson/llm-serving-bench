@@ -1,3 +1,11 @@
+import profile from '../../../configs/tool-eval-standard-v1.json' with { type: 'json' };
+
+// Cross-model rankings use the pinned protocol. Other runs retain their own pages.
+export function comparableTool(tool) {
+  return tool?.status === 'complete' && tool.completion_rate === 100
+    && tool.protocol_id === profile.protocol_id && tool.upstream_commit === profile.commit;
+}
+
 // Only compare records already eligible under the measured-data constraints.
 export function named(catalog, text) {
   const tokens = new Set(text.toLowerCase().match(/[a-z0-9_.-]+/g));

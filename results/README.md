@@ -6,7 +6,7 @@ same tables and charts without hand-editing this page.
 
 Choosing a model for a workload? Open the [model selection dashboard](MODEL-GUIDE.md).
 
-Last updated: 2026-11-21 · Published baselines: 32
+Last updated: 2026-12-13 · Published baselines: 34
 
 ## At a glance
 
@@ -44,6 +44,8 @@ Last updated: 2026-11-21 · Published baselines: 32
 | [Qwen3.8-Flash-Next-NVFP4 (Mia vLLM)](2026-08-31-qwen38-flash-next-vllm-mia-yarn-1m.md) | 2x NVIDIA DGX Spark (128GB each) / vLLM | 1M | 209.12 @ c12 | 0.43s | 117.30s | 197.71 | 13/13 | Not run | Concurrency 8 | [MiaAI-Lab Qwen dual-Spark recipe](https://github.com/MiaAI-Lab/Qwen3.8-Flash-Next-Dual-DGX-Sparks/tree/169fbad266f2791335a3102f0d3d625e7c295563) |
 | [Qwen3.8-Flash-Next-NVFP4](2026-08-29-qwen38-flash-next-nvfp4-native-262k.md) | 2x NVIDIA DGX Spark (128GB each) / SGLang | 256K | 215.06 @ c8 | 0.41s | 598.56s | 157.61 | 13/13 | Not run | Concurrency 8 | [Qwen3.8 Flash Next DGX Spark recipe](https://github.com/tomrhudson/qwen38-flash-next-dgx-spark-recipe/tree/main) |
 | [GLM-5.3-Flash-EXL3](2026-08-29-glm53-flash-exl3-native-1m.md) | 2x NVIDIA DGX Spark (128GB each) / vLLM | 1M | 79.51 @ c16 | 0.95s | 279.80s | 38.53 | 13/13 | Not run | Concurrency 1 interactive; 4 batch | [MiaAI-Lab original recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-EXL3-2x-DGX-Sparks/tree/79f10b91f84779b2b1ff2c9327b1a5847cd97f70) |
+| [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, thinking off)](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) | 2x NVIDIA DGX Spark (128GB each) / TensorFold | 1M | — | — | — | — | — | [96.0 mean · Pass^3 91.3%](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) | Thinking off with tool-policy-v1. TC-51 passed all three trials. Check for missing deliveries. DFlash2 is non-commercial. | [MiaAI-Lab GLM-5.3 Flash 1104 recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-DGX-Sparks-1104/tree/6c55c20da31a02d6d381a268fa42f8a9ebe0c5d2) |
+| [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, low effort)](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md) | 2x NVIDIA DGX Spark (128GB each) / TensorFold | 1M | — | — | — | — | — | [99.0 mean · Pass^3 98.6%](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md) | Low effort with tool-policy-v1. TC-51 passed all three trials. TC-55 skipped the calculator. DFlash2 is non-commercial. | [MiaAI-Lab GLM-5.3 Flash 1104 recipe](https://github.com/MiaAI-Lab/GLM-5.3-Flash-DGX-Sparks-1104/tree/6c55c20da31a02d6d381a268fa42f8a9ebe0c5d2) |
 
 Peak decode throughput is useful for batch capacity; c1 TTFT is the better
 interactive-latency signal. The 240K column uses only the 245,760-token passkey workload.
@@ -139,6 +141,8 @@ retained as explicitly qualified pilot evidence.
 | Qwen3.8-Flash-Next-NVFP4 (Mia vLLM) | — | Not run | — | — | — | — | — |
 | Qwen3.8-Flash-Next-NVFP4 | — | Not run | — | — | — | — | — |
 | GLM-5.3-Flash-EXL3 | — | Not run | — | — | — | — | — |
+| [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, thinking off)](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) | `tool-eval-standard-3.2.0-6ba05b8` | complete | 100.0% | 96.0 | 91.3% | 91.3% | pass |
+| [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, low effort)](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md) | `tool-eval-low-3.2.0-6ba05b8` | complete | 100.0% | 99.0 | 98.6% | 98.6% | pass |
 
 ## Capability benchmarks
 

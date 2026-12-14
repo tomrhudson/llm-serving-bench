@@ -4,6 +4,8 @@ Date: 2026-11-20
 
 Status: **COMPLETE.** The standard serving suite completed with zero request errors, all 13 deterministic checks passed, the 240K passkey was correct, and the 20-minute c8 soak completed. The matching [three-trial tool-use evaluation](2026-11-20-glm53-flash-exl3-tensorfold-130-dflash2-p4-2x-1m-tool-eval.md) scored 91.0 with zero variance, but TC-51 failed in all three trials and the safety gate did not pass.
 
+The [December 13 tool-only retest](2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) used a revised template and a newer evaluator. It passed the safety gate in all three trials. The serving measurements below apply to November’s configuration.
+
 ## Configuration and provenance
 
 - Hardware: two NVIDIA DGX Sparks (GB10, 128 GB unified memory each), one rank per Spark, tensor parallel 2 over the direct ConnectX-7 links.
@@ -87,7 +89,7 @@ Do not route Hermes or other consequential tool automation to this exact stack. 
 ## Evidence boundary
 
 - This run measures the exact checkpoint, drafter, runtime, recipe, quantization, P4 topology, and cache policy listed above; comparisons to other runs are operational rather than controlled model-only A/Bs.
-- The linked tool-use suite used thinking enabled, temperature 0.0, seed 42, serial execution, and the exact serving stack documented here. Image inputs were not benchmarked, and video inputs were unavailable.
+- The linked tool-use suite used temperature 0.0, seed 42, serial execution and this serving stack. The client left thinking unspecified. Archived server logs confirm that thinking was off. Image inputs were not benchmarked, and video inputs were unavailable.
 - Cache reset was unavailable; shared-prefix labels do not prove a fully reset server cache.
 - The text-only canaries are narrow serving-regression checks, not broad model-quality or safety certification.
 - Raw requests, generated text, endpoint details, SSH targets, usernames, and host identifiers remain private.
