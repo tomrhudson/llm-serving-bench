@@ -238,6 +238,57 @@ leaderboard runs. Local τ²-Bench uses the candidate as agent, simulated user,
 and natural-language assertion judge, so its scores use different simulator and
 judge settings from the released leaderboard and are not comparable with it.
 
+## Agent pilots
+
+Run these optional profiles separately from the standard suite. They use
+[Harbor](https://github.com/harbor-framework/harbor) 0.28.0 with Terminus 2,
+one attempt, temperature zero, up to 32 turns and 600 agent seconds per task.
+The model endpoint supplies its default reasoning settings. Record those
+settings, checkpoint, template and runtime alongside each report.
+
+| Profile | Sample | Measurement |
+| --- | --- | --- |
+| `terminal` | [Terminal-Bench 4.1](https://github.com/harbor-framework/terminal-bench/releases/tag/v4.1.0), ten fixed CPU tasks | Tasks receiving full credit and mean verifier reward |
+| `sweep` | [SWE-sweep](https://github.com/facebookresearch/swe-sweep), one dateutil repository | Credited subtasks out of ten after the regression check |
+
+Use a disposable Linux VM with Git, Python 3.12+, Docker Engine, Compose v2
+and Buildx. Keep credentials, SSH forwarding and host shares out of the VM.
+The controller needs an isolated, trusted route to the unauthenticated model.
+The setup phase fetches packages. The scored agent and separate verifier
+phases run with Harbor networking disabled. Tasks execute untrusted commands.
+Plan for up to three concurrent trials with two CPUs and 6 GiB per container.
+On ARM64 the runner substitutes the matching [CPython standalone build](https://github.com/astral-sh/python-build-standalone/releases/tag/20260924)
+and SHA-256 in the SWE-sweep verifier image. Grading code stays unchanged.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install harbor==0.28.0
+mkdir -p .bench-runs
+git clone --filter=blob:none --no-checkout --branch v4.1.0 https://github.com/harbor-framework/terminal-bench.git .bench-runs/terminal
+git clone --filter=blob:none --no-checkout https://github.com/facebookresearch/swe-sweep.git .bench-runs/sweep
+for profile in terminal sweep; do
+  python scripts/run_agent_benchmarks.py --profile "$profile" \
+    --source ".bench-runs/$profile" --run-id "pilot-$profile" \
+    --model served-model-name --base-url http://inference-host:8000/v1 || break
+done
+```
+
+Use `--install-only` and a separate run ID to check agent setup without inference.
+The [runner](scripts/run_agent_benchmarks.py) exports pinned Git objects.
+Each new run requires a fresh ID. Review the private job log, trial exceptions,
+verifier output and `summary.json` under `.bench-runs/<run-id>/`. Graded agent
+timeouts retain their verifier reward. Missing grades, infrastructure errors
+and invalid rewards suppress the overall mean. Count shell calls from the
+trajectory and exclude completion markers. Agent time excludes setup and
+verification. Never upload the raw job to a public registry.
+
+Publish only reviewed measurements in a curated report. Add the report to
+the matching configuration’s `external_evals` in `results/catalog.json` and
+regenerate the summary. Keep the two profiles separate and label the agent,
+budget and coverage. These small samples cannot reproduce full leaderboard
+scores or scores from a different harness.
+
 ## Published baselines
 
 [Build the Spark Bench website](site/README.md) for a browsable catalog of the

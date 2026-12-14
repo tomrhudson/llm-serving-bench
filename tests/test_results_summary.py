@@ -118,7 +118,7 @@ class ResultsSummaryTests(unittest.TestCase):
                 },
             },
         ])
-        self.assertEqual(rows, ["| [Partial](r.md) | 2026-11-21 | — | 9/24 | — |"])
+        self.assertEqual(rows, ["| [Partial](r.md) | 2026-11-21 | — | 9/24 | — | — | — |"])
 
     def test_external_evals_reject_unknown_benchmarks(self) -> None:
         from scripts.generate_results_summary import _validate_external_evals

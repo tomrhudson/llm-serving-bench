@@ -153,7 +153,7 @@ def _validate_tool_eval(baseline: dict[str, Any]) -> None:
         raise ValueError(f"missing tool-eval report: {tool_eval['report']}")
 
 
-CAPABILITY_BENCHMARKS = ("RULER v1", "LongBench v2", "τ²-Bench")
+CAPABILITY_BENCHMARKS = ("RULER v1", "LongBench v2", "τ²-Bench", "Terminal-Bench 4.1", "SWE-sweep")
 
 
 def _validate_external_evals(baseline: dict[str, Any]) -> None:
@@ -615,8 +615,8 @@ def _summary_markdown(
 
     capability_rows = _capability_rows(baselines)
     capability_table = (
-        "| Serving baseline | Date | RULER v1 | LongBench v2 | τ²-Bench |\n"
-        "|---|---|---|---|---|\n" + "\n".join(capability_rows)
+        "| Serving baseline | Date | " + " | ".join(CAPABILITY_BENCHMARKS) + " |\n"
+        + "|---" * (2 + len(CAPABILITY_BENCHMARKS)) + "|\n" + "\n".join(capability_rows)
         if capability_rows
         else "No capability results have been published yet."
     )
@@ -696,11 +696,11 @@ retained as explicitly qualified pilot evidence.
 
 ## Capability benchmarks
 
-Capability results use the sampled standard profile described in the
-[main README](../README.md#capability-benchmarks): RULER v1 macro scores by
-context length, LongBench v2 accuracy, and a custom local τ²-Bench pilot. They
-are small samples, so treat them as screening evidence rather than leaderboard
-scores. Compare RULER rows only with matching corpus hashes (recorded in the run
+The [standard profile](../README.md#capability-benchmarks) covers RULER v1,
+LongBench v2 and local τ²-Bench. [Optional agent pilots](../README.md#agent-pilots)
+measure shell tasks and repository repairs separately. Match the agent, task
+selection and budget before comparing pilots. These small samples provide
+screening evidence. Compare RULER rows only with matching corpus hashes (recorded in the run
 manifest), LongBench rows only with the same prompt cap, and all rows only with
 the same reasoning setting (both stated in the linked report). Baselines without
 capability results are omitted.
