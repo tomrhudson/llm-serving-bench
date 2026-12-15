@@ -333,6 +333,7 @@ It compares verifier results, timeouts, shell activity and estimated GPU energy.
 
 <!-- baselines:start -->
 
+- 2026-12-15 · [DeepSeek V4.1 Flash 1214 EXL3 v3 2.92 bpw (TensorFold native, 2 Sparks TP=2, 1M, 4 streams)](results/2026-12-15-deepseek-v41-flash-1214-exl3-v3-tensorfold-2x-1m.md) · [Tool eval complete, safety passed](results/2026-12-15-deepseek-v41-flash-1214-exl3-v3-tensorfold-2x-1m-tool-eval.md)
 - 2026-12-13 · [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools and agents, thinking off)](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) · [Tool eval complete, safety passed](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md)
 - 2026-12-13 · [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools and agents, low effort)](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md) · [Tool eval complete, safety passed](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md)
 - 2026-12-13 · [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools only, low effort, prompt-tuned)](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-totals-2x-1m-tool-eval.md) · [Tool eval complete, safety passed](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-totals-2x-1m-tool-eval.md)

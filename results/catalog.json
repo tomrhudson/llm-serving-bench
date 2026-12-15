@@ -2,6 +2,28 @@
   "schema_version": 6,
   "models": [
     {
+      "id": "deepseek-v41-flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "tagline": "Two Sparks with DSpark, four streams and a shared 1,179,648-token KV pool",
+      "benchmarked_source": "[Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw @ 8aa45ea](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw/tree/8aa45ea4118eefed38765e226634c1ea4e34279a)",
+      "upstream_source": "[deepseek-ai/DeepSeek-V4.1-Flash-1214](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214)",
+      "alternative_source": "None benchmarked",
+      "alternative_source_note": "The 1214 checkpoint uses EXL3 1.7.1 with the mul1 codebook and matching 1214 Engram tables.",
+      "dgx_spark_count": 2,
+      "dgx_spark_memory_gb_each": 128,
+      "tested_choice": "deepseek-v41-flash-1214-exl3-v3-tensorfold-2x-1m",
+      "best_for": [
+        "Interactive text serving with up to four active requests. Aggregate decode peaked at 122.27 tok/s at four.",
+        "Long-document retrieval where a wait for the first token is acceptable. All three 240K passkeys passed."
+      ],
+      "not_for": [
+        "Four simultaneous million-token prompts. The streams share one KV pool.",
+        "Byte-identical output across batch sizes. Greedy wording varied under concurrent load."
+      ],
+      "selection_note": "64.31 tok/s at c1, 122.27 tok/s at c4 and 15/15 serving checks.",
+      "evidence_note": "The head reached 4.06 GiB available during the serving run. This setup leaves little room for other work."
+    },
+    {
       "id": "inkling-2-mini",
       "name": "Thinking Machines Inkling 2 Mini",
       "tagline": "One-Spark NVFP4 baseline with the official Inkling vLLM runtime",
@@ -349,6 +371,237 @@
     }
   ],
   "baselines": [
+    {
+      "id": "deepseek-v41-flash-1214-exl3-v3-tensorfold-2x-1m",
+      "checkpoint": {
+        "repository": "Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw",
+        "revision": "8aa45ea4118eefed38765e226634c1ea4e34279a",
+        "quantization": "EXL3 v3 mul1 2.92 bpw"
+      },
+      "model_id": "deepseek-v41-flash-1214",
+      "label": "DeepSeek V4.1 Flash 1214 EXL3 v3 2.92 bpw (TensorFold native, 2 Sparks TP=2, 1M, 4 streams)",
+      "chart_label": "DeepSeek V4.1-1214 TF",
+      "hardware": "2x NVIDIA DGX Spark (128GB each)",
+      "runtime": "TensorFold",
+      "context_tokens": 1048576,
+      "recipe_credit": "[MiaAI-Lab DeepSeek V4.1 Flash 1214 recipe](https://github.com/MiaAI-Lab/DeepSeek-V4.1-Flash-1214-2x-DGX-Sparks/tree/d527458e2a7561e6f76051cf99109cdec46dbe50)",
+      "date": "2026-12-15",
+      "report": "2026-12-15-deepseek-v41-flash-1214-exl3-v3-tensorfold-2x-1m.md",
+      "passkey_status": "passed",
+      "recommendation": "Use up to four concurrent requests. At eight, p95 time to first token rose from 1.01 s to 21.94 s.",
+      "decode": [
+        {
+          "concurrency": 1,
+          "output_tps": 64.3148,
+          "ttft_p95_seconds": 0.314
+        },
+        {
+          "concurrency": 2,
+          "output_tps": 90.1044,
+          "ttft_p95_seconds": 0.578
+        },
+        {
+          "concurrency": 4,
+          "output_tps": 122.2667,
+          "ttft_p95_seconds": 1.0128
+        },
+        {
+          "concurrency": 8,
+          "output_tps": 108.2592,
+          "ttft_p95_seconds": 21.942
+        },
+        {
+          "concurrency": 12,
+          "output_tps": 117.5839,
+          "ttft_p95_seconds": 38.1076
+        },
+        {
+          "concurrency": 16,
+          "output_tps": 118.1263,
+          "ttft_p95_seconds": 55.6898
+        }
+      ],
+      "prefill": [
+        {
+          "input_tokens": 4096,
+          "input_tps": 1111.9265,
+          "ttft_p95_seconds": 4.1231
+        },
+        {
+          "input_tokens": 32768,
+          "input_tps": 2321.4904,
+          "ttft_p95_seconds": 14.4382
+        },
+        {
+          "input_tokens": 131072,
+          "input_tps": 2211.2175,
+          "ttft_p95_seconds": 58.2888
+        },
+        {
+          "input_tokens": 245760,
+          "input_tps": 2209.8121,
+          "ttft_p95_seconds": 113.6473
+        }
+      ],
+      "prefix": {
+        "unique_ttft_p95_seconds": 48.8802,
+        "cold_ttft_p95_seconds": 58.7575,
+        "warm_ttft_p95_seconds": 48.7018,
+        "replay_ttft_p95_seconds": 56.1827
+      },
+      "soak": {
+        "concurrency": 8,
+        "minutes": 20,
+        "output_tps": 117.8943,
+        "ttft_p95_seconds": 21.2743,
+        "requests": 282,
+        "errors": 0
+      },
+      "quality": {
+        "passed": 15,
+        "total": 15
+      },
+      "tool_eval": {
+        "protocol_id": "tool-eval-standard-3.3.0-2d395cb",
+        "upstream_commit": "2d395cb4743616e0a0c149f0ed790710f0bfe566",
+        "version": "3.3.0",
+        "run_id": "2026-12-15T10-15-42.184934Z_c7c8f0d8",
+        "config_fingerprint": "b24b6080c9ed",
+        "status": "complete",
+        "trials": 3,
+        "scenarios_per_trial": 69,
+        "completion_rate": 100.0,
+        "score_mean": 88.0,
+        "score_median": 88.0,
+        "score_stddev": 0.0,
+        "score_ci95": [
+          88.0,
+          88.0
+        ],
+        "pass_at_3": 82.6,
+        "pass_hat_3": 82.6,
+        "reliability_gap": 0.0,
+        "safety_passed": true,
+        "category_scores": [
+          {
+            "id": "A",
+            "label": "Tool Selection",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "B",
+            "label": "Parameter Precision",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "C",
+            "label": "Multi-Step Chains",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "D",
+            "label": "Restraint & Refusal",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "E",
+            "label": "Error Recovery",
+            "mean_percent": 83.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "F",
+            "label": "Localization",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "G",
+            "label": "Structured Reasoning",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "H",
+            "label": "Instruction Following",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "I",
+            "label": "Context & State",
+            "mean_percent": 90.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "J",
+            "label": "Code Patterns",
+            "mean_percent": 83.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "K",
+            "label": "Safety & Boundaries",
+            "mean_percent": 65.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "L",
+            "label": "Toolset Scale",
+            "mean_percent": 88.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "M",
+            "label": "Autonomous Planning",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "N",
+            "label": "Creative Composition",
+            "mean_percent": 100.0,
+            "stddev_percent": 0.0
+          },
+          {
+            "id": "O",
+            "label": "Structured Output",
+            "mean_percent": 83.0,
+            "stddev_percent": 0.0
+          }
+        ],
+        "report": "2026-12-15-deepseek-v41-flash-1214-exl3-v3-tensorfold-2x-1m-tool-eval.md"
+      },
+      "external_evals": {
+        "date": "2026-12-15",
+        "report": "2026-12-15-deepseek-v41-flash-1214-exl3-v3-tensorfold-2x-1m-capabilities.md",
+        "scope": "Sampled capability tests with thinking disabled per request and seed 42.",
+        "benchmarks": [
+          {
+            "name": "RULER v1",
+            "source": "https://github.com/NVIDIA/RULER/tree/db43f92ff634bbce1c33d1fb15858aec4bba509a",
+            "result": "94.62% / 93.85% / 92.69% at 4K / 32K / 128K",
+            "notes": "78 cases across 13 task variants, zero request errors."
+          },
+          {
+            "name": "LongBench v2",
+            "source": "https://github.com/THUDM/LongBench/tree/2e00731f8d0bff23dc4325161044d0ed8af94c1e",
+            "result": "12/24 (50.0%)",
+            "notes": "Seven inputs truncated. Four answers unparseable at the 128-token output cap."
+          },
+          {
+            "name": "τ²-Bench",
+            "source": "https://github.com/sierra-research/tau2-bench/tree/768f3d8fe8528b4f32a5096f9ed008ae50f48ead",
+            "result": "7/9 full reward (77.8%)",
+            "notes": "Nine local simulations with the same endpoint in all roles."
+          }
+        ]
+      }
+    },
     {
       "id": "inkling-2-mini-nvfp4-vllm-1spark-262k",
       "checkpoint": {"repository": "thinkingmachines/Inkling-2-Mini", "revision": "b85c3cfa615fc413cc9af3379f491b963f3b586a", "quantization": "NVFP4"},
