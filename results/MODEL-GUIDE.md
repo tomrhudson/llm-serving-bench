@@ -4,7 +4,7 @@ Use this page to choose among the model families with published DGX Spark
 baselines in this repository. For the full cross-configuration numbers and charts,
 open the [benchmark summary](README.md).
 
-Last updated: 2026-12-14 · Model families: 15 · Published configurations: 35
+Last updated: 2026-12-15 · Model families: 16 · Published configurations: 36
 
 ## Hardware footprint
 
@@ -14,6 +14,7 @@ Published recipes use 1× DGX Spark, 2× DGX Spark configurations with 128GB of 
 
 | Model | DGX Spark requirement | Position | Good default for | Choose something else when |
 |---|---|---|---|---|
+| [DeepSeek V4.1 Flash 1214](#deepseek-v41-flash-1214) | 2 systems / 2 GPUs · 128GB each · 256GB aggregate across nodes | Two Sparks with DSpark, four streams and a shared 1,179,648-token KV pool | Interactive text serving with up to four active requests. Aggregate decode peaked at 122.27 tok/s at four. | Four simultaneous million-token prompts. The streams share one KV pool. |
 | [Thinking Machines Inkling 2 Mini](#inkling-2-mini) | 1 system / 1 GPU · 128GB each · 128GB aggregate | One-Spark NVFP4 baseline with the official Inkling vLLM runtime | Measuring one-Spark text serving with DSpark. Single-request decode was 41.59 tok/s. | Inferring vision performance from the text serving and capability workloads. |
 | [Qwen3.8-Flash-Next NVFP4](#qwen38-flash-next) | 2 systems / 2 GPUs · 128GB each · 256GB aggregate across nodes | Default high-throughput lane for coding, agents, chat, and RAG | Primary local lane for short- and medium-context coding, tool-using agents, chat, and RAG. | Treating a configured 1M YaRN window as validated 1M model quality; the published runs exercise context only through approximately 240K tokens. |
 | [NousResearch Arete-27B](#arete-27b) | 1 system / 1 GPU · 128GB each · 128GB aggregate | Highest complete tool-eval mean published here, but an extremely slow single-Spark SGLang lane | Quality-oriented, single-user tool research where latency is secondary: the complete three-trial tool evaluation scored 95.0 mean with 91.3% Pass^3 and passed its safety gate. | Interactive service: c1 decode was 4.29 tok/s, and 128K and 240K prompts took 175.95 and 452.84 seconds to first token. |
@@ -49,6 +50,51 @@ measures one serving stack against deterministic mock-tool scenarios. Baselines
 marked “Not run” have no tool-use evidence. None of these results establish broad
 intelligence, production vision quality, or quality at configured 850K/1M request
 limits. Validate those against the actual application before routing production work.
+
+<a id="deepseek-v41-flash-1214"></a>
+## DeepSeek V4.1 Flash 1214
+
+> Two Sparks with DSpark, four streams and a shared 1,179,648-token KV pool
+
+**Recommended tested configuration:** [DeepSeek V4.1 Flash 1214 EXL3 v3 2.92 bpw (TensorFold native, 2 Sparks TP=2, 1M, 4 streams)](2026-12-15-deepseek-v41-flash-1214-exl3-v3-tensorfold-2x-1m.md)
+
+### Checkpoint choices
+
+- **Benchmarked checkpoint:** [Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw @ 8aa45ea](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw/tree/8aa45ea4118eefed38765e226634c1ea4e34279a)
+- **Upstream base model:** [deepseek-ai/DeepSeek-V4.1-Flash-1214](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214)
+- **Uncensored / abliterated:** None benchmarked — The 1214 checkpoint uses EXL3 1.7.1 with the mul1 codebook and matching 1214 Engram tables.
+
+| Signal from the selected local baseline | Result |
+|---|---:|
+| DGX Spark footprint | 2 systems / 2 GPUs · 128GB each · 256GB aggregate across nodes |
+| Interactive c1 | 64.31 output tok/s · 0.31s TTFT p95 |
+| Peak short-prompt decode | 122.27 output tok/s @ c4 |
+| 20-minute c8 soak | 117.89 output tok/s · 0 errors |
+| Longest tested prompt | 240K · 113.65s TTFT p95 |
+| Regression canaries | 15/15 |
+| Tool-use evaluation | [88.0 mean · Pass^3 82.6%](2026-12-15-deepseek-v41-flash-1214-exl3-v3-tensorfold-2x-1m-tool-eval.md) |
+
+### Good fit
+
+- Interactive text serving with up to four active requests. Aggregate decode peaked at 122.27 tok/s at four.
+- Long-document retrieval where a wait for the first token is acceptable. All three 240K passkeys passed.
+
+### Do not choose it when
+
+- Four simultaneous million-token prompts. The streams share one KV pool.
+- Byte-identical output across batch sizes. Greedy wording varied under concurrent load.
+
+### Configuration call
+
+64.31 tok/s at c1, 122.27 tok/s at c4 and 15/15 serving checks.
+
+The head reached 4.06 GiB available during the serving run. This setup leaves little room for other work.
+
+### Published variants
+
+| Configuration | Runtime | Configured context | c1 TTFT p95 | Soak tok/s | Canaries | Tool use | Operating posture |
+|---|---|---:|---:|---:|---:|---|---|
+| [DeepSeek V4.1 Flash 1214 EXL3 v3 2.92 bpw (TensorFold native, 2 Sparks TP=2, 1M, 4 streams)](2026-12-15-deepseek-v41-flash-1214-exl3-v3-tensorfold-2x-1m.md) **(pick)** | TensorFold | 1M | 0.31s | 117.89 | 15/15 | [88.0 mean · Pass^3 82.6%](2026-12-15-deepseek-v41-flash-1214-exl3-v3-tensorfold-2x-1m-tool-eval.md) | Use up to four concurrent requests. At eight, p95 time to first token rose from 1.01 s to 21.94 s. |
 
 <a id="inkling-2-mini"></a>
 ## Thinking Machines Inkling 2 Mini
