@@ -1,7 +1,7 @@
 ---
 import EvaluationChip from '../components/EvaluationChip.astro';
 import Layout from '../components/Layout.astro';
-import { baselines, decodeWorkload, displayDate, families, modelUrl, number, passkeyTokens, peakDecode, rate, unavailable } from '../lib/benchmarks.js';
+import { baselines, decodeWorkload, displayDate, modelGroups, modelUrl, number, passkeyTokens, peakDecode, rate, unavailable } from '../lib/benchmarks.js';
 import { comparisonLimit } from '../lib/comparison.js';
 
 const rows = [
@@ -26,7 +26,7 @@ const measure = (value, unit) => value == null ? unavailable : `${rate(value)} $
           <label class="select-label" for={`compare-${index + 1}`}>Configuration {index + 1}
             <select id={`compare-${index + 1}`}>
               <option value="">Choose a configuration</option>
-              {families.map(({ name, configs }) => (
+              {modelGroups.map(({ name, configs }) => (
                 <optgroup label={name}>
                   {configs.map((config) => <option value={config.id}>{config.sparks}× · {config.label}</option>)}
                 </optgroup>
