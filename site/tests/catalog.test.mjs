@@ -5,9 +5,25 @@ import { test } from 'node:test';
 import { comparisonPath } from '../src/lib/comparison.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
-const { baselines } = JSON.parse(read('../../results/catalog.json'));
+const { baselines, models } = JSON.parse(read('../../results/catalog.json'));
 const passkey = b => b.prefill.find(row => row.input_tokens === 245760);
 const number = value => value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+test('catalog offers each published family once and tags every configuration by model', () => {
+  const html = read('../dist/models/index.html');
+  const menu = html.match(/<select id="family">([\s\S]*?)<\/select>/)[1];
+  const options = [...menu.matchAll(/<option value="([^"]*)">([^<]+)<\/option>/g)].map(m => m.slice(1));
+  const byModel = new Map(models.map(m => [m.id, m.family]));
+  const families = [...new Set(baselines.map(b => byModel.get(b.model_id)))].sort();
+  assert.deepEqual(options, [['', 'Any'], ...families.map(f => [f.toLowerCase(), f])]);
+  assert.equal(new Set(options.map(([value]) => value)).size, options.length);
+  for (const label of ['Qwen', 'DeepSeek', 'GLM']) assert.ok(families.includes(label));
+
+  const cards = new Map([...html.matchAll(/<article [^>]*aria-labelledby="card-([^ "]+)[^>]*data-family="([^"]+)"/g)]
+    .map(m => m.slice(1)));
+  assert.equal(cards.size, baselines.length);
+  for (const b of baselines) assert.equal(cards.get(b.id), byModel.get(b.model_id).toLowerCase(), b.id);
+});
 
 test('comparison templates and detail pages agree with every baseline', () => {
   const html = read('../dist/compare/index.html');
@@ -30,7 +46,7 @@ test('comparison templates and detail pages agree with every baseline', () => {
   }
 });
 
-test('240K rankings include the fastest passed configuration per family and hardware filter', () => {
+test('240K rankings include the fastest passed configuration per model and hardware filter', () => {
   const section = read('../dist/summary/index.html').split('id="long-context-prefill"')[1].split('</section>')[0];
   for (const count of ['', '1', '2']) {
     const ranked = baselines.filter(b => b.hardware.startsWith(count) && b.passkey_status === 'passed')

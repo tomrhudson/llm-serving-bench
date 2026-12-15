@@ -192,15 +192,15 @@ option { color: var(--foreground); background: var(--surface); }
 .catalog { padding-block: 1.65rem 4rem; }
 .filters { flex-direction: row; flex-wrap: wrap; align-items: end; gap: .85rem; padding: 1rem; margin-bottom: .85rem; }
 .filters label { display: grid; gap: .38rem; min-width: 11.5rem; }
-.catalog-filters { display: grid; grid-template-columns: 1.25fr 1fr 1.15fr repeat(3, 1fr) auto; }
+.catalog-filters {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1.16fr 1.2fr 1fr 1.04fr 1.04fr auto;
+  column-gap: .65rem;
+}
 .catalog-filters label { min-width: 0; }
+.catalog-filters select { padding-inline: .5rem 1.65rem; }
 @media (max-width: 83rem) {
   .catalog-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .catalog-filters .model-search { grid-column: span 2; }
-}
-@media (max-width: 51rem) {
-  .catalog-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .catalog-filters .model-search { grid-column: 1 / -1; }
 }
 .model-search input {
   background: var(--surface); padding-inline: .75rem; min-height: 2.75rem; width: 100%;
@@ -393,11 +393,12 @@ footer nav { gap: .6rem 1.35rem; }
   .catalog { padding-top: 1rem; }
   .catalog-filters {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .6rem .5rem;
     padding: .75rem;
   }
-  .catalog-filters select { font-size: .95rem; padding-inline-start: .5rem; }
+  .catalog-filters select { font-size: .95rem; padding-inline-end: 1.5rem; }
+  .model-search input { padding-inline: .5rem; }
   .catalog-filters #more-filters { display: inline-flex; }
   .catalog-filters #more-filters[aria-expanded="false"] + .advanced-filters { display: none; }
   .advanced-filters { display: grid; grid-column: 1 / -1; grid-row: 4; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
@@ -417,6 +418,12 @@ footer nav { gap: .6rem 1.35rem; }
   .header-actions .appearance select { min-width: 5.45rem; }
   .comparison-table { min-width: 31rem; }
   th, td { padding: .45rem .3rem; font-size: .88rem; }
+}
+
+@media (max-width: 22.5rem) {
+  .wrap.catalog { width: calc(100% - 1rem); }
+  .catalog-filters { padding: .5rem; }
+  .catalog-filters select, .model-search input { font-size: .875rem; }
 }
 
 .home-question, .question-box {

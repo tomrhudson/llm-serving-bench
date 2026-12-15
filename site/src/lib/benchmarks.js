@@ -136,6 +136,8 @@ export const baselines = catalog.baselines.map((baseline) => {
   const model = models.get(baseline.model_id);
   if (!sparks || !model) throw new Error(`Unrecognized hardware or model in ${baseline.id}`);
 
+  if (!model.family?.trim()) throw new Error(`Missing model family for ${model.id}`);
+
   const tool = baseline.tool_eval;
   if (tool) readReport(tool.report); // Fail the build on a dangling report.
   if (baseline.external_evals) readReport(baseline.external_evals.report);
@@ -175,12 +177,13 @@ export function advisorCatalog() {
   });
 }
 
-export const families = [...models.values()].map((model) => ({
+export const modelGroups = [...models.values()].map((model) => ({
   ...model,
   configs: baselines.filter((baseline) => baseline.model_id === model.id),
 })).filter((model) => model.configs.length > 0)
   .sort((a, b) => Number(b.configs.length > 1) - Number(a.configs.length > 1) || a.name.localeCompare(b.name));
 
+export const modelFamilies = [...new Set(modelGroups.map(model => model.family))].sort();
 export const engines = [...new Set(baselines.map((baseline) => baseline.engine))].sort();
 export const sparkCounts = [...new Set(baselines.map((baseline) => baseline.sparks))].sort((a, b) => a - b);
 

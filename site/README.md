@@ -40,8 +40,12 @@ Choose System to resume following the device setting.
 The Workbench homepage shows the latest measured decode sweep and ranks the
 five fastest configurations at concurrency 1. The bars animate once on entry
 unless reduced motion is enabled. The catalog searches model names, profiles
-and runtimes locally. Search terms stay out of the URL. The Advisor link
-opens the local questionnaire at `/ask/#advisor`.
+and runtimes locally. Search terms stay out of the URL. The model family
+filter combines with the other controls in shareable links such as
+`/models/?family=deepseek&sparks=2`. Set each catalog model's `family` to
+its published series name (for example, `Qwen` or `GLM`). The site builds
+the menu from models with configurations and uses lowercase URL values.
+The Advisor link opens the local questionnaire at `/ask/#advisor`.
 
 ## Installation prompts
 
