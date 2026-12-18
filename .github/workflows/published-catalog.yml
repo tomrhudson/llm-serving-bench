@@ -19,11 +19,17 @@ jobs:
       - name: Verify published pages and report files
         run: |
           python3 - <<'PY'
-          import json,pathlib,urllib.request
+          import json, pathlib, urllib.request
+
+          # Cloudflare Pages rejects the default Python-urllib user agent (1010).
+          agent = 'SparkBench-Catalog/1.0 (+https://github.com/tomrhudson/llm-serving-bench)'
           for row in json.load(open('results/catalog.json'))['baselines']:
               for r in [row,row.get('tool_eval') or {}]:
                   if 'report' in r:
                       assert (pathlib.Path('results')/r['report']).stat().st_size
-              with urllib.request.urlopen('https://tomrhudson-ai.com/models/'+row['id']+'/',timeout=15) as res:
-                  assert row['report'] in res.read().decode()
+              url = f"https://tomrhudson-ai.com/models/{row['id']}/"
+              print(f'Checking {url}', flush=True)
+              request = urllib.request.Request(url, headers={'User-Agent': agent})
+              with urllib.request.urlopen(request, timeout=15) as res:
+                  assert row['report'] in res.read().decode(), f"Missing {row['report']} on {url}"
           PY
