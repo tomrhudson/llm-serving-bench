@@ -4,7 +4,7 @@ Use this page to choose among the model families with published DGX Spark
 baselines in this repository. For the full cross-configuration numbers and charts,
 open the [benchmark summary](README.md).
 
-Last updated: 2026-12-15 · Model families: 16 · Published configurations: 36
+Last updated: 2026-12-19 · Model families: 17 · Published configurations: 37
 
 ## Hardware footprint
 
@@ -14,6 +14,7 @@ Published recipes use 1× DGX Spark, 2× DGX Spark configurations with 128GB of 
 
 | Model | DGX Spark requirement | Position | Good default for | Choose something else when |
 |---|---|---|---|---|
+| [Muse Glimmer 1.5 30B](#muse-glimmer-15-30b) | 1 system / 1 GPU · 128GB each · 128GB aggregate | BF16 on one DGX Spark with SGLang and low reasoning effort | Batched text generation. 4.16 output tokens/s for one request. Peak aggregate throughput reached 63.53 tokens/s at concurrency 16. | Latency-sensitive 240K inputs. The three passkey prompts each took over four minutes to first token. |
 | [DeepSeek V4.1 Flash 1214](#deepseek-v41-flash-1214) | 2 systems / 2 GPUs · 128GB each · 256GB aggregate across nodes | Two Sparks with DSpark, four streams and a shared 1,179,648-token KV pool | Interactive text serving with up to four active requests. Aggregate decode peaked at 122.27 tok/s at four. | Four simultaneous million-token prompts. The streams share one KV pool. |
 | [Thinking Machines Inkling 2 Mini](#inkling-2-mini) | 1 system / 1 GPU · 128GB each · 128GB aggregate | One-Spark NVFP4 baseline with the official Inkling vLLM runtime | Measuring one-Spark text serving with DSpark. Single-request decode was 41.59 tok/s. | Inferring vision performance from the text serving and capability workloads. |
 | [Qwen3.8-Flash-Next NVFP4](#qwen38-flash-next) | 2 systems / 2 GPUs · 128GB each · 256GB aggregate across nodes | Default high-throughput lane for coding, agents, chat, and RAG | Primary local lane for short- and medium-context coding, tool-using agents, chat, and RAG. | Treating a configured 1M YaRN window as validated 1M model quality; the published runs exercise context only through approximately 240K tokens. |
@@ -50,6 +51,51 @@ measures one serving stack against deterministic mock-tool scenarios. Baselines
 marked “Not run” have no tool-use evidence. None of these results establish broad
 intelligence, production vision quality, or quality at configured 850K/1M request
 limits. Validate those against the actual application before routing production work.
+
+<a id="muse-glimmer-15-30b"></a>
+## Muse Glimmer 1.5 30B
+
+> BF16 on one DGX Spark with SGLang and low reasoning effort
+
+**Recommended tested configuration:** [Muse Glimmer 1.5 30B BF16 (SGLang, 1 Spark, TP=1, 256K, low effort)](2026-12-19-muse-glimmer-15-30b-bf16-sglang-1x-262k.md)
+
+### Checkpoint choices
+
+- **Benchmarked checkpoint:** [meta-models/Muse-Glimmer-1.5-30B @ 4bc2b40](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/tree/4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa)
+- **Upstream base model:** [meta-models/Muse-Glimmer-1.5-30B](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B)
+- **Uncensored / abliterated:** None benchmarked — The original BF16 checkpoint was tested without weight conversion.
+
+| Signal from the selected local baseline | Result |
+|---|---:|
+| DGX Spark footprint | 1 system / 1 GPU · 128GB each · 128GB aggregate |
+| Interactive c1 | 4.16 output tok/s · 1.16s TTFT p95 |
+| Peak short-prompt decode | 63.53 output tok/s @ c16 |
+| 20-minute c8 soak | 31.53 output tok/s · 0 errors |
+| Longest tested prompt | 240K · 271.42s TTFT p95 |
+| Regression canaries | 15/15 |
+| Tool-use evaluation | Not run |
+
+### Good fit
+
+- Batched text generation. 4.16 output tokens/s for one request. Peak aggregate throughput reached 63.53 tokens/s at concurrency 16.
+- Retrieving a short key in a long document when waiting several minutes is acceptable. All three 240K passkeys passed.
+
+### Do not choose it when
+
+- Latency-sensitive 240K inputs. The three passkey prompts each took over four minutes to first token.
+- Inferring vision or audio quality from text requests.
+
+### Configuration call
+
+4.16 output tokens/s for one request. Peak aggregate throughput reached 63.53 tokens/s at concurrency 16.
+
+15/15 serving checks passed, including 3/3 passkeys. The longest target was 240K tokens. LongBench yielded three correct answers. Twenty replies hit the output limit without a final answer.
+
+### Published variants
+
+| Configuration | Runtime | Configured context | c1 TTFT p95 | Soak tok/s | Canaries | Tool use | Operating posture |
+|---|---|---:|---:|---:|---:|---|---|
+| [Muse Glimmer 1.5 30B BF16 (SGLang, 1 Spark, TP=1, 256K, low effort)](2026-12-19-muse-glimmer-15-30b-bf16-sglang-1x-262k.md) **(pick)** | SGLang | 256K | 1.16s | 31.53 | 15/15 | Not run | Batch independent requests when throughput matters. At concurrency 8, the 20-minute soak sustained 31.53 tokens/s with p95 time to first token of 8.11 s. |
 
 <a id="deepseek-v41-flash-1214"></a>
 ## DeepSeek V4.1 Flash 1214
