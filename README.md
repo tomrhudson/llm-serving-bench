@@ -333,6 +333,7 @@ It compares verifier results, timeouts, shell activity and estimated GPU energy.
 
 <!-- baselines:start -->
 
+- 2026-12-20 · [Muse Glimmer 1.5 30B NVFP4 + DFlash-2 (SGLang, 1 Spark, TP=1, 256K, low effort)](results/2026-12-20-muse-glimmer-15-30b-nvfp4-dflash2-sglang-1x-262k.md)
 - 2026-12-19 · [Muse Glimmer 1.5 30B BF16 (SGLang, 1 Spark, TP=1, 256K, low effort)](results/2026-12-19-muse-glimmer-15-30b-bf16-sglang-1x-262k.md)
 - 2026-12-15 · [DeepSeek V4.1 Flash 1214 EXL3 v3 2.92 bpw (TensorFold native, 2 Sparks TP=2, 1M, 4 streams)](results/2026-12-15-deepseek-v41-flash-1214-exl3-v3-tensorfold-2x-1m.md) · [Tool eval complete, safety passed](results/2026-12-15-deepseek-v41-flash-1214-exl3-v3-tensorfold-2x-1m-tool-eval.md)
 - 2026-12-13 · [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools and agents, thinking off)](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md) · [Tool eval complete, safety passed](results/2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-2x-1m-tool-eval.md)
