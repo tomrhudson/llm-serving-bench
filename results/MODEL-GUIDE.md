@@ -4,7 +4,7 @@ Use this page to choose among the model families with published DGX Spark
 baselines in this repository. For the full cross-configuration numbers and charts,
 open the [benchmark summary](README.md).
 
-Last updated: 2026-12-20 · Model families: 17 · Published configurations: 38
+Last updated: 2026-12-20 · Model families: 18 · Published configurations: 39
 
 ## Hardware footprint
 
@@ -14,6 +14,7 @@ Published recipes use 1× DGX Spark, 2× DGX Spark configurations with 128GB of 
 
 | Model | DGX Spark requirement | Position | Good default for | Choose something else when |
 |---|---|---|---|---|
+| [Qwen4 35B-A3B](#qwen4-35b-a3b) | 2 systems / 2 GPUs · 128GB each · 256GB aggregate across nodes | BF16 on two DGX Sparks with SGLang and low reasoning effort | Batched text generation. The highest measured throughput was 235.65 output tokens/s at 16 concurrent requests. | Latency-sensitive 240K inputs. Time to first token reached 68.42 s at p95. |
 | [Muse Glimmer 1.5 30B](#muse-glimmer-15-30b) | 1 system / 1 GPU · 128GB each · 128GB aggregate | NVFP4 with DFlash-2 and BF16 on one DGX Spark at low reasoning effort | Interactive text generation. NVFP4 with DFlash-2 delivered 38.87 tok/s at one request, up from 4.16 tok/s with BF16. | Time-sensitive long-document retrieval. NVFP4 took 312.89 seconds to first token at p95 on the 240K test and returned two of three keys. |
 | [DeepSeek V4.1 Flash 1214](#deepseek-v41-flash-1214) | 2 systems / 2 GPUs · 128GB each · 256GB aggregate across nodes | Two Sparks with DSpark, four streams and a shared 1,179,648-token KV pool | Interactive text serving with up to four active requests. Aggregate decode peaked at 122.27 tok/s at four. | Four simultaneous million-token prompts. The streams share one KV pool. |
 | [Thinking Machines Inkling 2 Mini](#inkling-2-mini) | 1 system / 1 GPU · 128GB each · 128GB aggregate | One-Spark NVFP4 baseline with the official Inkling vLLM runtime | Measuring one-Spark text serving with DSpark. Single-request decode was 41.59 tok/s. | Inferring vision performance from the text serving and capability workloads. |
@@ -51,6 +52,51 @@ measures one serving stack against deterministic mock-tool scenarios. Baselines
 marked “Not run” have no tool-use evidence. None of these results establish broad
 intelligence, production vision quality, or quality at configured 850K/1M request
 limits. Validate those against the actual application before routing production work.
+
+<a id="qwen4-35b-a3b"></a>
+## Qwen4 35B-A3B
+
+> BF16 on two DGX Sparks with SGLang and low reasoning effort
+
+**Recommended tested configuration:** [Qwen4 35B-A3B BF16 (SGLang, 2 Sparks, TP=2, 256K, low effort)](2026-12-20-qwen4-35b-a3b-bf16-sglang-2x-262k.md)
+
+### Checkpoint choices
+
+- **Benchmarked checkpoint:** [Qwen/Qwen4-35B-A3B @ c93e56b](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8)
+- **Upstream base model:** [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B)
+- **Uncensored / abliterated:** None benchmarked — The original BF16 checkpoint was tested without weight conversion.
+
+| Signal from the selected local baseline | Result |
+|---|---:|
+| DGX Spark footprint | 2 systems / 2 GPUs · 128GB each · 256GB aggregate across nodes |
+| Interactive c1 | 39.11 output tok/s · 0.22s TTFT p95 |
+| Peak short-prompt decode | 235.65 output tok/s @ c16 |
+| 20-minute c8 soak | 164.29 output tok/s · 0 errors |
+| Longest tested prompt | 240K · 68.42s TTFT p95 |
+| Regression canaries | 15/15 |
+| Tool-use evaluation | Not run |
+
+### Good fit
+
+- Batched text generation. The highest measured throughput was 235.65 output tokens/s at 16 concurrent requests.
+- At concurrency 8, the 20-minute soak sustained 164.29 tokens/s with p95 time to first token of 2.02 s.
+
+### Do not choose it when
+
+- Latency-sensitive 240K inputs. Time to first token reached 68.42 s at p95.
+- Assessing full tool reliability or multimodal performance from a text-only sample.
+
+### Configuration call
+
+At 16 concurrent requests, the server delivered 235.65 output tokens/s in aggregate. With one request, throughput was 39.11 tokens/s and p95 time to first token was 0.22 seconds.
+
+All 15 serving checks and all 15 tool smoke cases passed. The full tool evaluation was skipped. Output limits left 19 of 24 LongBench answers empty.
+
+### Published variants
+
+| Configuration | Runtime | Configured context | c1 TTFT p95 | Soak tok/s | Canaries | Tool use | Operating posture |
+|---|---|---:|---:|---:|---:|---|---|
+| [Qwen4 35B-A3B BF16 (SGLang, 2 Sparks, TP=2, 256K, low effort)](2026-12-20-qwen4-35b-a3b-bf16-sglang-2x-262k.md) **(pick)** | SGLang | 256K | 0.22s | 164.29 | 15/15 | Not run | At concurrency 8, the 20-minute soak sustained 164.29 tokens/s with p95 time to first token of 2.02 s. |
 
 <a id="muse-glimmer-15-30b"></a>
 ## Muse Glimmer 1.5 30B

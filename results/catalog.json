@@ -2,6 +2,29 @@
   "schema_version": 6,
   "models": [
     {
+      "id": "qwen4-35b-a3b",
+      "family": "Qwen",
+      "name": "Qwen4 35B-A3B",
+      "tagline": "BF16 on two DGX Sparks with SGLang and low reasoning effort",
+      "benchmarked_source": "[Qwen/Qwen4-35B-A3B @ c93e56b](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8)",
+      "upstream_source": "[Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B)",
+      "alternative_source": "None benchmarked",
+      "alternative_source_note": "The original BF16 checkpoint was tested without weight conversion.",
+      "dgx_spark_count": 2,
+      "dgx_spark_memory_gb_each": 128,
+      "tested_choice": "qwen4-35b-a3b-bf16-sglang-2x-262k",
+      "best_for": [
+        "Batched text generation. The highest measured throughput was 235.65 output tokens/s at 16 concurrent requests.",
+        "At concurrency 8, the 20-minute soak sustained 164.29 tokens/s with p95 time to first token of 2.02 s."
+      ],
+      "not_for": [
+        "Latency-sensitive 240K inputs. Time to first token reached 68.42 s at p95.",
+        "Assessing full tool reliability or multimodal performance from a text-only sample."
+      ],
+      "selection_note": "At 16 concurrent requests, the server delivered 235.65 output tokens/s in aggregate. With one request, throughput was 39.11 tokens/s and p95 time to first token was 0.22 seconds.",
+      "evidence_note": "All 15 serving checks and all 15 tool smoke cases passed. The full tool evaluation was skipped. Output limits left 19 of 24 LongBench answers empty."
+    },
+    {
       "id": "muse-glimmer-15-30b",
       "family": "Muse",
       "name": "Muse Glimmer 1.5 30B",
@@ -410,6 +433,122 @@
     }
   ],
   "baselines": [
+    {
+      "id": "qwen4-35b-a3b-bf16-sglang-2x-262k",
+      "checkpoint": {
+        "repository": "Qwen/Qwen4-35B-A3B",
+        "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+        "quantization": "BF16"
+      },
+      "model_id": "qwen4-35b-a3b",
+      "label": "Qwen4 35B-A3B BF16 (SGLang, 2 Sparks, TP=2, 256K, low effort)",
+      "chart_label": "Qwen4 35B-A3B",
+      "hardware": "2x NVIDIA DGX Spark (128GB each)",
+      "runtime": "SGLang",
+      "context_tokens": 262144,
+      "recipe_credit": "[SGLang ARM64 image](https://hub.docker.com/r/lmsysorg/sglang/tags?name=qwen4)",
+      "date": "2026-12-20",
+      "report": "2026-12-20-qwen4-35b-a3b-bf16-sglang-2x-262k.md",
+      "passkey_status": "passed",
+      "recommendation": "At concurrency 8, the 20-minute soak sustained 164.29 tokens/s with p95 time to first token of 2.02 s.",
+      "decode": [
+        {
+          "concurrency": 1,
+          "output_tps": 39.1054,
+          "ttft_p95_seconds": 0.2182
+        },
+        {
+          "concurrency": 2,
+          "output_tps": 67.6867,
+          "ttft_p95_seconds": 0.4026
+        },
+        {
+          "concurrency": 4,
+          "output_tps": 107.5526,
+          "ttft_p95_seconds": 0.4948
+        },
+        {
+          "concurrency": 8,
+          "output_tps": 167.8631,
+          "ttft_p95_seconds": 1.0367
+        },
+        {
+          "concurrency": 12,
+          "output_tps": 189.6037,
+          "ttft_p95_seconds": 1.4273
+        },
+        {
+          "concurrency": 16,
+          "output_tps": 235.6496,
+          "ttft_p95_seconds": 1.6194
+        }
+      ],
+      "prefill": [
+        {
+          "input_tokens": 4096,
+          "input_tps": 1002.4667,
+          "ttft_p95_seconds": 4.5459
+        },
+        {
+          "input_tokens": 32768,
+          "input_tps": 3139.6723,
+          "ttft_p95_seconds": 10.5455
+        },
+        {
+          "input_tokens": 131072,
+          "input_tps": 3620.8902,
+          "ttft_p95_seconds": 37.8742
+        },
+        {
+          "input_tokens": 245760,
+          "input_tps": 3734.3446,
+          "ttft_p95_seconds": 68.419
+        }
+      ],
+      "prefix": {
+        "unique_ttft_p95_seconds": 27.2994,
+        "cold_ttft_p95_seconds": 27.8142,
+        "warm_ttft_p95_seconds": 0.315,
+        "replay_ttft_p95_seconds": 0.2632
+      },
+      "soak": {
+        "concurrency": 8,
+        "minutes": 20,
+        "output_tps": 164.2947,
+        "ttft_p95_seconds": 2.0162,
+        "requests": 392,
+        "errors": 0
+      },
+      "quality": {
+        "passed": 15,
+        "total": 15
+      },
+      "external_evals": {
+        "date": "2026-12-20",
+        "report": "2026-12-20-qwen4-35b-a3b-bf16-sglang-2x-262k-capabilities.md",
+        "scope": "Sampled text tasks with low reasoning effort. All nine local simulations were graded.",
+        "benchmarks": [
+          {
+            "name": "RULER v1",
+            "source": "https://github.com/NVIDIA/RULER/tree/db43f92ff634bbce1c33d1fb15858aec4bba509a",
+            "result": "61.54% / 54.62% / 46.15% at 4K / 32K / 128K",
+            "notes": "Two cases each for 13 task variants at three lengths. All 78 requests completed."
+          },
+          {
+            "name": "LongBench v2",
+            "source": "https://github.com/THUDM/LongBench/tree/2e00731f8d0bff23dc4325161044d0ed8af94c1e",
+            "result": "4/24 (16.7%)",
+            "notes": "19 replies reached the 128-token cap without a final answer. Seven prompts were truncated."
+          },
+          {
+            "name": "τ²-Bench",
+            "source": "https://github.com/sierra-research/tau2-bench/tree/768f3d8fe8528b4f32a5096f9ed008ae50f48ead",
+            "result": "8/9 full reward",
+            "notes": "One trial per task. All nine simulations finished within the time limit. The model played all three roles."
+          }
+        ]
+      }
+    },
     {
       "id": "muse-glimmer-15-30b-nvfp4-dflash2-sglang-1x-262k",
       "checkpoint": {
