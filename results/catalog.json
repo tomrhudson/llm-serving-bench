@@ -5035,11 +5035,29 @@
         "report": "2026-12-13-glm53-flash-exl3-tensorfold-130-dflash2-p4-tool-policy-v1-low-2x-1m-tool-eval.md"
       },
       "external_evals": {
-        "date": "2026-12-14",
-        "measured_at": "2026-12-14T10:37:43-05:00",
-        "report": "2026-12-14-glm53-flash-2x-extended-low.md",
-        "scope": "Terminus 2 ran the same tasks once per configuration. The budget rose from 32 to 128 turns and from 10 to 60 minutes per task. Thinking changed from off to low effort, so the comparison cannot isolate its effect.",
+        "date": "2026-12-20",
+        "measured_at": "2026-12-20T21:33:41-05:00",
+        "report": "2026-12-20-glm53-flash-2x-low-capabilities.md",
+        "scope": "The December 20 samples used low reasoning effort. The December 14 Terminal-Bench and SWE-sweep results compare two runs with different reasoning settings, time limits and turn limits.",
         "benchmarks": [
+          {
+            "name": "RULER v1",
+            "source": "https://github.com/NVIDIA/RULER/tree/db43f92ff634bbce1c33d1fb15858aec4bba509a",
+            "result": "84.62% / 80.77% / 73.08% at 4K / 32K / 128K",
+            "notes": "All 78 requests completed. Six reached their output limit without a final answer."
+          },
+          {
+            "name": "LongBench v2",
+            "source": "https://github.com/THUDM/LongBench/tree/2e00731f8d0bff23dc4325161044d0ed8af94c1e",
+            "result": "9/24 (37.5%)",
+            "notes": "Nine replies reached the 128-token limit without a final answer. Seven inputs were truncated."
+          },
+          {
+            "name": "τ²-Bench",
+            "source": "https://github.com/sierra-research/tau2-bench/tree/768f3d8fe8528b4f32a5096f9ed008ae50f48ead",
+            "result": "8/9 full reward",
+            "notes": "All nine tasks were graded. One telecom task reached the step limit. The same model played all three roles."
+          },
           {
             "name": "Terminal-Bench 4.1",
             "source": "https://github.com/harbor-framework/terminal-bench/tree/4070d6cef56a7d20cb5dc98d5e10ada88a6b9440",

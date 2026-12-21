@@ -331,6 +331,11 @@ The [extended low-effort comparison](results/2026-12-14-glm53-flash-2x-extended-
 repeated the same tasks with 60 minutes and 128 turns per attempt.
 It compares verifier results, timeouts, shell activity and estimated GPU energy.
 
+The [December 20 GLM capability samples](results/2026-12-20-glm53-flash-2x-low-capabilities.md)
+used low reasoning effort. GLM scored 73.08% on RULER at 128K, answered
+9 of 24 LongBench questions correctly and earned full credit on 8 of 9
+τ²-Bench tasks.
+
 <!-- baselines:start -->
 
 - 2026-12-20 · [Qwen4 35B-A3B BF16 (SGLang, 2 Sparks, TP=2, 256K, low effort)](results/2026-12-20-qwen4-35b-a3b-bf16-sglang-2x-262k.md)

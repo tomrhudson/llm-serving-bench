@@ -177,7 +177,7 @@ capability results are omitted.
 | [Inkling 2 Mini NVFP4 (vLLM, DSpark7, 1 Spark, 262K)](2026-11-22-inkling-2-mini-nvfp4-vllm-1spark-262k-context-output-cap-2048.md) | 2026-11-22 | 4K / 32K / 128K<br>Standard 3.85% / 0.00% / 7.69%<br>2,048-token cap 84.62% / 80.77% / 76.92% | Standard 0/24<br>2,048-token cap 4/24 | 6/9 full reward · 8/9 graded | — | — |
 | [Qwen3.8-Flash-Next NVIDIA NVFP4 (TensorFold, 1M YaRN)](2026-11-21-qwen38-flash-next-nvfp4-tensorfold-external-evals.md) | 2026-11-21 | 86.92% at 4K · 86.15% at 32K · 86.15% at 128K | 9/24 correct (37.5%) | 5/9 tasks earned full reward | — | — |
 | [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools and agents, thinking off)](2026-12-14-glm53-flash-2x-agent-pilots.md) | 2026-12-14 | — | — | — | 0/10 tasks passed | 0/10 dateutil subtasks resolved |
-| [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools and agents, low effort)](2026-12-14-glm53-flash-2x-extended-low.md) | 2026-12-14 | — | — | — | 10 min · Thinking off 0/10 tasks passed<br>60 min · Low effort 2/10 tasks passed | 10 min · Thinking off 0/10 dateutil subtasks resolved<br>60 min · Low effort 0/10 dateutil subtasks resolved |
+| [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools and agents, low effort)](2026-12-20-glm53-flash-2x-low-capabilities.md) | 2026-12-20 | 84.62% / 80.77% / 73.08% at 4K / 32K / 128K | 9/24 (37.5%) | 8/9 full reward | 10 min · Thinking off 0/10 tasks passed<br>60 min · Low effort 2/10 tasks passed | 10 min · Thinking off 0/10 dateutil subtasks resolved<br>60 min · Low effort 0/10 dateutil subtasks resolved |
 
 ## Adding another baseline
 
