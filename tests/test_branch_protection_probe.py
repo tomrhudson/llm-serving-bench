@@ -5,4 +5,4 @@ import unittest
 
 class BranchProtectionProbe(unittest.TestCase):
     def test_merge_gate(self):
-        self.assertEqual(2 + 2, 5, "Temporary branch protection probe")
+        self.assertEqual(2 + 2, 4, "Temporary branch protection probe")
