@@ -7,6 +7,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass, field
+from http.client import HTTPException
 from typing import Any
 
 
@@ -183,7 +184,7 @@ class OpenAIClient:
         try:
             with urllib.request.urlopen(request, timeout=10) as response:
                 return response.read().decode("utf-8", "replace")
-        except (OSError, urllib.error.URLError):
+        except (OSError, urllib.error.URLError, HTTPException):
             return None
 
     def chat(
