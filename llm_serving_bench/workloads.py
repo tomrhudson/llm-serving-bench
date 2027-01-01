@@ -125,22 +125,26 @@ def prepare_requests(
 
     count = int(scenario.get("requests", 1))
     target = int(scenario.get("prompt_tokens", 256))
-    mode = scenario.get("prompt_mode", "unique")
+    shared = kind != "needle" and scenario.get("prompt_mode") == "shared"
     group = str(scenario.get("prompt_group", name))
+    questions = scenario.get("questions")
+    if shared and questions is not None:
+        if not isinstance(questions, list) or not all(isinstance(q, str) for q in questions):
+            raise ValueError("shared workload questions must be a list of strings")
+        if len(questions) != count:
+            raise ValueError("shared workload needs one question per request")
+
     requests: list[PreparedRequest] = []
     for index in range(count):
         expected = None
         if kind == "needle":
             expected = str(scenario.get("passkey", "ORBIT-7319-CEDAR"))
             prompt = factory.needle_prompt(target, expected, index)
-        elif mode == "shared":
+        elif shared:
             variant = int(scenario.get("variant_offset", 0)) + index
-            questions = scenario.get("questions")
             if questions is None:
                 prompt = factory.shared_prompt(group, target, variant)
             else:
-                if len(questions) != count:
-                    raise ValueError("shared workload needs one question per request")
                 prompt = factory.shared_prompt(group, target, variant, questions[index])
         else:
             prompt = factory.unique_prompt(target, f"{name}:{index}")

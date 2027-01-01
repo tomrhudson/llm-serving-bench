@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import Mock
 
 from llm_serving_bench.workloads import PromptFactory, prepare_requests
 
@@ -76,6 +77,39 @@ class WorkloadTests(unittest.TestCase):
         prefix = cold[0].prompt.rsplit("\nRequest variant", 1)[0]
         self.assertTrue(all(item.prompt.startswith(prefix) for item in cold + warm))
         self.assertNotEqual(cold[0].prompt, cold[1].prompt)
+
+    def test_shared_questions_default_or_follow_list_order(self):
+        scenario = {
+            "name": "shared", "prompt_mode": "shared", "requests": 2,
+            "variant_offset": 4, "prompt_tokens": 64,
+        }
+        default = "summarize the preceding material."
+        questions = ["Which colors appear?", "Which plants appear?"]
+        for options, expected in (
+            ({}, [default, default]),
+            ({"questions": None}, [default, default]),
+            ({"questions": questions}, questions),
+        ):
+            with self.subTest(options=options):
+                prepared = prepare_requests(scenario | options, PromptFactory(FakeClient()))
+                self.assertEqual(
+                    [item.prompt.splitlines()[-1] for item in prepared],
+                    [f"Request variant {i}: {q}" for i, q in enumerate(expected, start=4)],
+                )
+
+    def test_shared_questions_rejected_before_tokenization(self):
+        scenario = {"name": "shared", "prompt_mode": "shared", "requests": 3}
+        for questions in (
+            "abc", {"a": 1, "b": 2, "c": 3}, 123,
+            [], ["one", "two"], ["one", "two", "three", "four"],
+            ["one", "two", None], ["one", 2, "three"], ["one", ["two"], "three"],
+        ):
+            with self.subTest(questions=questions):
+                client = Mock(spec=FakeClient)
+                client.tokenize_count.return_value = 64
+                with self.assertRaisesRegex(ValueError, "question"):
+                    prepare_requests(dict(scenario, questions=questions), PromptFactory(client))
+                client.tokenize_count.assert_not_called()
 
 
 if __name__ == "__main__":
