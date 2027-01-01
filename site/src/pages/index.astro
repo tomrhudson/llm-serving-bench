@@ -3,6 +3,7 @@ import '../styles/home.css';
 import { latestBenchmark, latestPilotFirst } from '../lib/latest.js';
 import EvaluationBadges from '../components/EvaluationBadges.astro';
 import ExternalBenchmarkPilots from '../components/ExternalBenchmarkPilots.astro';
+import OpenEvalsPilot from '../components/OpenEvalsPilot.astro';
 import InstallDialog from '../components/InstallDialog.astro';
 import InstallModelButton from '../components/InstallModelButton.astro';
 import Layout from '../components/Layout.astro';
@@ -142,6 +143,8 @@ const maxRate = Math.max(1, ...measuredDecode.map((row) => row.output_tps));
   </section>
 
   <WorkloadPicker />
+
+  <OpenEvalsPilot />
 
   {latestPilot && <ExternalBenchmarkPilots config={latestPilot} showConfiguration />}
 

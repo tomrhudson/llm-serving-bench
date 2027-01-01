@@ -179,6 +179,16 @@ capability results are omitted.
 | [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools and agents, thinking off)](2026-12-14-glm53-flash-2x-agent-pilots.md) | 2026-12-14 | — | — | — | 0/10 tasks passed | 0/10 dateutil subtasks resolved |
 | [GLM-5.3 Flash EXL3 4 bpw (TensorFold 1.3.0, DFlash2, P4, tools and agents, low effort)](2026-12-20-glm53-flash-2x-low-capabilities.md) | 2026-12-20 | 84.62% / 80.77% / 73.08% at 4K / 32K / 128K | 9/24 (37.5%) | 8/9 full reward | 10 min · Thinking off 0/10 tasks passed<br>60 min · Low effort 2/10 tasks passed | 10 min · Thinking off 0/10 dateutil subtasks resolved<br>60 min · Low effort 0/10 dateutil subtasks resolved |
 
+## OpenEvals pilot on two DGX Sparks
+
+Each model uses Pi with high reasoning requested on the same 50 tasks. Each suite shows passes over graded tasks. Coverage counts graded tasks out of 50. Errors and missing grades are excluded. The mean gives each suite equal weight only when all 50 grades are present. These small samples do not establish a leaderboard rank.
+
+| Model | Date | DeepSWE | Terminal-Bench 2.1 | AutomationBench | Coverage | Errors | Graded timeouts | Mean |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| GLM-5.3-Flash | Awaiting verified results | — | — | — | — | — | — | — |
+| DeepSeek-V4.1-Flash-1214 | Awaiting verified results | — | — | — | — | — | — | — |
+| tencent/Hy4.1-flash | Awaiting verified results | — | — | — | — | — | — | — |
+
 ## Adding another baseline
 
 1. Record the baseline checkpoint repository, revision, quantization and any
