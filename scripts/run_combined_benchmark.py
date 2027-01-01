@@ -26,6 +26,7 @@ if str(ROOT) not in sys.path:
 from scripts import run_capability_benchmarks as capabilities
 from scripts import tool_evidence
 from llm_serving_bench import provenance
+from llm_serving_bench.stats import DuplicateBaselineError, validate_comparison_baselines
 
 
 class CombinedRunError(RuntimeError):
@@ -539,6 +540,10 @@ def execute(args: argparse.Namespace) -> Path:
     validate_baseline(ROOT / "results" / "catalog.json", args.baseline_id)
     if not args.suite.is_file():
         raise CombinedRunError(f"serving suite does not exist: {args.suite}")
+    try:
+        validate_comparison_baselines(load_json(args.suite)["scenarios"])
+    except DuplicateBaselineError as exc:
+        raise CombinedRunError(str(exc)) from exc
     api_key = None
     if args.api_key_env:
         api_key = os.environ.get(args.api_key_env)

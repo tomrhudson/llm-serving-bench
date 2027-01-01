@@ -1,3 +1,4 @@
+import io
 import json
 import subprocess
 import tempfile
@@ -13,6 +14,30 @@ from llm_serving_bench.report import markdown_report
 
 
 class ServingEvidenceTests(unittest.TestCase):
+    def test_duplicate_baselines_rejected_before_contacting_server(self):
+        with (tempfile.TemporaryDirectory() as directory,
+              patch("llm_serving_bench.cli.OpenAIClient") as client,
+              patch("llm_serving_bench.cli.HostMonitor") as monitor,
+              patch("sys.stderr", new_callable=io.StringIO) as stderr):
+            suite = Path(directory) / "suite.json"
+            output = Path(directory) / "run.json"
+            suite.write_text(json.dumps({"scenarios": [
+                {"name": "warmup", "flush_cache": True},
+                {"name": "first", "comparison_group": "decode"},
+                {"name": "parallel", "comparison_group": "decode", "concurrency": 4},
+                {"name": "second", "comparison_group": "decode", "concurrency": "1"},
+            ]}))
+            with self.assertRaises(SystemExit) as error:
+                main(["--suite", str(suite), "--output", str(output), "--label", "test",
+                      "--base-url", "http://example.invalid", "--model", "mock"])
+            client.assert_not_called()
+            monitor.assert_not_called()
+            self.assertEqual(error.exception.code, 2)
+            for word in ("baseline", "decode", "first", "second"):
+                self.assertIn(word, stderr.getvalue())
+            self.assertFalse(output.exists())
+            self.assertFalse(output.with_suffix(".md").exists())
+
     def test_cli_reports_counter_reset_and_keeps_valid_metrics(self):
         with (tempfile.TemporaryDirectory() as directory,
               patch("llm_serving_bench.cli.OpenAIClient") as client,
