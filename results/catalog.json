@@ -1,5 +1,6 @@
 {
   "schema_version": 6,
+  "openevals": {},
   "models": [
     {
       "id": "qwen4-35b-a3b",

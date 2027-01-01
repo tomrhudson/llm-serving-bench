@@ -12,6 +12,11 @@ from pathlib import Path
 from typing import Any, Callable
 
 
+if __package__:
+    from . import openevals_results
+else:
+    import openevals_results
+
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 CATALOG = RESULTS / "catalog.json"
@@ -579,7 +584,7 @@ limits. Validate those against the actual application before routing production 
 
 
 def _summary_markdown(
-    models: list[dict[str, Any]], baselines: list[dict[str, Any]]
+    models: list[dict[str, Any]], baselines: list[dict[str, Any]], pilots: dict[str, Any]
 ) -> str:
     rows = []
     for item in baselines:
@@ -634,7 +639,7 @@ def _summary_markdown(
         f'{model["alternative_source"]} | {model["alternative_source_note"]} |'
         for model in models
     ]
-    newest = _latest_measurement_date(baselines)
+    newest = max([_latest_measurement_date(baselines)] + [row["date"] for row in pilots.values()])
     return f'''# Published benchmark results
 
 This page compares the curated, sanitized baselines in this repository. It is
@@ -714,7 +719,7 @@ capability results are omitted.
 
 {capability_table}
 
-## Adding another baseline
+{openevals_results.render(pilots)}## Adding another baseline
 
 1. Record the baseline checkpoint repository, revision, quantization and any
    drafter in `catalog.json`. Use null for undocumented historical fields.
@@ -769,7 +774,7 @@ def _outputs(
     serving_baselines = [baseline for baseline in baselines if baseline["decode"]]
     return {
         ROOT / "README.md": _root_readme(baselines),
-        SUMMARY: _summary_markdown(models, baselines),
+        SUMMARY: _summary_markdown(models, baselines, json.loads(CATALOG.read_text())["openevals"]),
         MODEL_GUIDE: _model_guide_markdown(models, baselines),
         ASSETS / "decode-throughput.svg": _line_chart(
             serving_baselines,
