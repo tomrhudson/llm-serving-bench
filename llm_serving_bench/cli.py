@@ -15,7 +15,9 @@ from .client import InsecureTransportError, OpenAIClient, RequestResult
 from .metrics import metric_delta, parse_selected_metrics
 from .monitor import HostMonitor
 from .report import markdown_report, write_report
-from .stats import add_concurrency_effectiveness, summarize
+from .stats import (
+    DuplicateBaselineError, add_concurrency_effectiveness, summarize, validate_comparison_baselines,
+)
 from .workloads import PreparedRequest, PromptFactory, prepare_requests
 
 
@@ -75,6 +77,7 @@ def run_duration_requests(
 def execute(args: argparse.Namespace) -> dict[str, Any]:
     suite_bytes = Path(args.suite).read_bytes()
     suite = json.loads(suite_bytes)
+    validate_comparison_baselines(suite["scenarios"])
     api_key = os.environ.get(args.api_key_env) if args.api_key_env else None
     if args.api_key_env and not api_key:
         raise SystemExit("API-key environment variable is unset")
@@ -218,7 +221,7 @@ def main(argv: list[str] | None = None) -> None:
 
     try:
         run = execute(args)
-    except InsecureTransportError as exc:
+    except (InsecureTransportError, DuplicateBaselineError) as exc:
         parser.error(str(exc))
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 import statistics
-from typing import Iterable
+from typing import Any, Iterable
 
 from .client import RequestResult
 
@@ -88,7 +88,32 @@ def summarize(
     }
 
 
-def add_concurrency_effectiveness(scenarios: list[dict[str, object]]) -> None:
+class DuplicateBaselineError(ValueError):
+    """A comparison group has more than one concurrency-1 scenario."""
+
+
+def validate_comparison_baselines(configs: Iterable[dict[str, Any]]) -> None:
+    seen: dict[str, str] = {}
+    for index, config in enumerate(configs, 1):
+        group = config.get("comparison_group")
+        if not group or int(config.get("concurrency", 1)) != 1:
+            continue
+        key = str(group)
+        name = config.get("name", f"scenario {index}")
+        if key in seen:
+            raise DuplicateBaselineError(
+                f"Duplicate concurrency-1 baselines in comparison_group {key!r}: "
+                f"{seen[key]!r} and {name!r}. Keep only one baseline per group."
+            )
+        seen[key] = name
+
+
+def add_concurrency_effectiveness(scenarios: list[dict[str, Any]]) -> None:
+    # Standalone callers may supply concurrency only in the measured summary.
+    validate_comparison_baselines(
+        {**item["config"], "concurrency": item["summary"]["concurrency"]}
+        for item in scenarios if item["config"].get("comparison_group")
+    )
     baselines: dict[str, float] = {}
     for scenario in scenarios:
         config = scenario["config"]

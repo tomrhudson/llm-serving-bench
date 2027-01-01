@@ -126,6 +126,26 @@ class CombinedBenchmarkTests(unittest.TestCase):
             with self.assertRaisesRegex(combined.CombinedRunError, "provenance"):
                 combined._validate_serving_result(path, self.args)
 
+    def test_duplicate_baselines_rejected_before_endpoint_preflight(self):
+        with (tempfile.TemporaryDirectory() as directory,
+              patch.object(combined, "validate_baseline"),
+              patch.object(combined, "preflight_endpoint", side_effect=AssertionError) as endpoint,
+              patch.object(combined, "RAW_ROOT", Path(directory) / "runs")):
+            suite = Path(directory) / "suite.json"
+            suite.write_text(json.dumps({"scenarios": [
+                {"name": name, "comparison_group": "decode", "concurrency": 1}
+                for name in ("first", "second")
+            ]}))
+            args = combined.build_parser().parse_args([
+                "--base-url", self.args.base_url, "--model", self.args.model,
+                "--baseline-id", "baseline", "--suite", str(suite),
+                "--label", "test", "--serving-and-tools-only",
+            ])
+            with self.assertRaisesRegex(combined.CombinedRunError, "decode"):
+                combined.execute(args)
+            endpoint.assert_not_called()
+            self.assertFalse(combined.RAW_ROOT.exists())
+
     def test_model_mismatch_aborts_preflight(self) -> None:
         with patch("llm_serving_bench.client.OpenAIClient") as client:
             client.return_value.models.return_value = {

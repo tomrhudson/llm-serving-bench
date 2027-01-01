@@ -57,6 +57,35 @@ class StatsTests(unittest.TestCase):
         self.assertEqual(scenarios[1]["summary"]["throughput_speedup_vs_c1"], 3)
         self.assertEqual(scenarios[1]["summary"]["parallel_efficiency"], 0.75)
 
+    def test_duplicate_baselines_rejected_before_annotating_results(self):
+        for first, second in ((10, 20), (20, 10), (0, 10), (10, 10)):
+            with self.subTest(first=first, second=second):
+                scenarios = [
+                    {"config": {"comparison_group": "decode"},
+                     "summary": {"concurrency": c, "output_throughput_tps": tps}}
+                    for c, tps in [(1, first), (4, 40), (1, second)]
+                ]
+                with self.assertRaisesRegex(ValueError, "decode"):
+                    add_concurrency_effectiveness(scenarios)
+                for scenario in scenarios:
+                    self.assertNotIn("throughput_speedup_vs_c1", scenario["summary"])
+                    self.assertNotIn("parallel_efficiency", scenario["summary"])
+
+    def test_comparison_groups_have_independent_optional_baselines(self):
+        scenarios = [
+            {"config": {"comparison_group": group},
+             "summary": {"concurrency": c, "output_throughput_tps": tps}}
+            for group, c, tps in [
+                ("a", 4, 40), ("b", 4, 40), ("a", 4, 30), ("a", 1, 10), ("b", 1, 20),
+                (None, 1, 10), (None, 1, 20), ("missing", 4, 40), ("zero", 1, 0),
+            ]
+        ]
+        add_concurrency_effectiveness(scenarios)
+        self.assertEqual(
+            [s["summary"].get("throughput_speedup_vs_c1") for s in scenarios],
+            [4, 2, 3, 1, 1, None, None, None, None],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
