@@ -6,7 +6,7 @@ same tables and charts without hand-editing this page.
 
 Choosing a model for a workload? Open the [model selection dashboard](MODEL-GUIDE.md).
 
-Last updated: 2026-12-20 · Published baselines: 39
+Last updated: 2027-01-01 · Published baselines: 39
 
 ## At a glance
 
@@ -185,7 +185,7 @@ Each model uses Pi with high reasoning requested on the same 50 tasks. Each suit
 
 | Model | Date | DeepSWE | Terminal-Bench 2.1 | AutomationBench | Coverage | Errors | Graded timeouts | Mean |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| GLM-5.3-Flash | Awaiting verified results | — | — | — | — | — | — | — |
+| GLM-5.3-Flash | 2027-01-01 | 2/10 | 6/10 | 11/30 | 50/50 | 0 | 4 | 38.90% |
 | DeepSeek-V4.1-Flash-1214 | Awaiting verified results | — | — | — | — | — | — | — |
 | tencent/Hy4.1-flash | Awaiting verified results | — | — | — | — | — | — | — |
 

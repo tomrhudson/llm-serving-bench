@@ -1,6 +1,32 @@
 {
   "schema_version": 6,
-  "openevals": {},
+  "openevals": {
+    "glm-20270101": {
+      "comparison_id": "252380cfbd4bae83e00c9ae0f7411b34f1908f804d35cb7089e4f1ef541c3d84",
+      "date": "2027-01-01",
+      "model": "GLM-5.3-Flash",
+      "suites": {
+        "auto": {
+          "errors": 0,
+          "graded": 30,
+          "graded_timeouts": 0,
+          "passed": 11
+        },
+        "ds": {
+          "errors": 0,
+          "graded": 10,
+          "graded_timeouts": 4,
+          "passed": 2
+        },
+        "tb": {
+          "errors": 0,
+          "graded": 10,
+          "graded_timeouts": 0,
+          "passed": 6
+        }
+      }
+    }
+  },
   "models": [
     {
       "id": "qwen4-35b-a3b",
