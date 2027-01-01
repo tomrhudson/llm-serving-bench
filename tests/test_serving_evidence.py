@@ -6,13 +6,48 @@ from argparse import Namespace
 from pathlib import Path
 from unittest.mock import patch
 
-from llm_serving_bench.cli import execute
+from llm_serving_bench.cli import execute, main
 from llm_serving_bench.client import RequestResult
 from llm_serving_bench.monitor import HostMonitor
 from llm_serving_bench.report import markdown_report
 
 
 class ServingEvidenceTests(unittest.TestCase):
+    def test_cli_reports_counter_reset_and_keeps_valid_metrics(self):
+        with (tempfile.TemporaryDirectory() as directory,
+              patch("llm_serving_bench.cli.OpenAIClient") as client,
+              patch("llm_serving_bench.cli.HostMonitor") as monitor,
+              patch("builtins.print")):
+            suite = Path(directory) / "suite.json"
+            output = Path(directory) / "run.json"
+            suite.write_text(json.dumps({"scenarios": [{"name": "decode"}]}))
+            monitor.return_value.samples = []
+            client.return_value.models.return_value = {"data": [{"id": "mock"}]}
+            client.return_value.tokenize_count.return_value = 256
+            client.return_value.chat.return_value = RequestResult("decode-0", 0, 1, 0.1, 256, 10)
+            client.return_value.metrics_text.side_effect = [
+                "sglang:token_usage 1e999",
+                "sglang:prompt_tokens_total 100\nsglang:num_requests_total 2",
+                "sglang:prompt_tokens_total 5\nsglang:num_requests_total 3",
+                "sglang:token_usage 1.2.3\nsglang:num_running_reqs 4",
+            ]
+            main(["--suite", str(suite), "--output", str(output), "--label", "test",
+                  "--base-url", "http://example.invalid", "--model", "mock"])
+            run = json.loads(output.read_text())
+            report = output.with_suffix(".md").read_text()
+
+        json.dumps(run, allow_nan=False)
+        scenario = run["scenarios"][0]
+        self.assertEqual(scenario["metrics_before"]["sglang:prompt_tokens_total"], 100)
+        self.assertEqual(scenario["metrics_after"]["sglang:prompt_tokens_total"], 5)
+        self.assertEqual(scenario["metric_deltas"], {"sglang:num_requests_total": 1})
+        self.assertEqual(run["server_metrics_after"], {"sglang:num_running_reqs": 4})
+        warnings = [note for note in run["notes"] if "reset" in note.lower()]
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("decode", warnings[0])
+        self.assertIn("sglang:prompt_tokens_total", warnings[0])
+        self.assertIn(warnings[0], report)
+
     def test_timeout_redacts_target(self):
         target = "dummy@example.invalid"
         with patch("subprocess.run", side_effect=subprocess.TimeoutExpired(["ssh", target], 10)):

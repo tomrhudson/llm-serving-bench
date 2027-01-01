@@ -154,11 +154,18 @@ def execute(args: argparse.Namespace) -> dict[str, Any]:
                         count=summary["completion_tokens_estimated_requests"],
                     )
                 )
+            resets: list[str] = []
+            deltas = metric_delta(before, after, resets=resets)
+            for key in resets:
+                run["notes"].append(
+                    f"Possible counter reset in {config['name']}. "
+                    f"`{key}` decreased from {before[key]} to {after[key]}. Delta omitted."
+                )
             run["scenarios"].append({
                 "config": config,
                 "prepared_prompt_tokens": [p.prepared_prompt_tokens for p in prepared],
                 "summary": summary, "metrics_before": before,
-                "metrics_after": after, "metric_deltas": metric_delta(before, after),
+                "metrics_after": after, "metric_deltas": deltas,
                 "requests": [
                     result.to_dict(include_text=result.expected is not None)
                     for result in results

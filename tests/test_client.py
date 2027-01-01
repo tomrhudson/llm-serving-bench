@@ -1,5 +1,6 @@
 import unittest
 import urllib.request
+from http.client import IncompleteRead
 from unittest.mock import Mock, call, patch
 
 from llm_serving_bench.client import (
@@ -28,6 +29,13 @@ def _stream_chat(client, lines, **kwargs):
 
 
 class ClientTests(unittest.TestCase):
+    def test_truncated_metrics_are_unavailable(self):
+        client = OpenAIClient("http://example.test/v1", "model")
+        with patch("urllib.request.urlopen") as urlopen:
+            response = urlopen.return_value.__enter__.return_value
+            response.read.side_effect = IncompleteRead(b"sglang:num_requests_total 1")
+            self.assertIsNone(client.metrics_text())
+
     def test_api_key_requires_https(self) -> None:
         insecure_urls = [
             "http://example.test/v1",

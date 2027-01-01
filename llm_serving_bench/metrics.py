@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import re
 
 
@@ -17,30 +18,52 @@ SELECTED = {
 }
 
 SAMPLE = re.compile(
-    r"^(?P<name>[^\s{]+)(?:\{(?P<labels>[^}]*)\})?\s+(?P<value>[-+0-9.eE]+)$"
+    r"^(?P<name>[^\s{]+)(?:\{(?P<labels>[^}]*)\})?\s+(?P<value>\S+)$"
 )
+NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 
 
 def parse_selected_metrics(text: str | None) -> dict[str, float]:
     if not text:
         return {}
     totals: dict[str, float] = {}
+    incomplete: set[str] = set()
     for line in text.splitlines():
         match = SAMPLE.match(line)
         if not match or match.group("name") not in SELECTED:
             continue
         name = match.group("name")
-        value = float(match.group("value"))
+        raw = match.group("value")
+        value = float(raw) if NUMBER.fullmatch(raw) else math.nan
         if name.endswith("_total"):
-            totals[name] = totals.get(name, 0.0) + value
-        else:
+            # A partial sum across labels could manufacture a delta or a reset.
+            if name in incomplete:
+                continue
+            total = totals.get(name, 0.0) + value
+            if value < 0 or not math.isfinite(total):
+                incomplete.add(name)
+                totals.pop(name, None)
+            else:
+                totals[name] = total
+        elif math.isfinite(value):
             totals[name] = value
     return totals
 
 
-def metric_delta(before: dict[str, float], after: dict[str, float]) -> dict[str, float]:
-    return {
-        key: round(after[key] - before[key], 6)
-        for key in sorted(before.keys() & after.keys())
-        if key.endswith("_total")
-    }
+def metric_delta(
+    before: dict[str, float], after: dict[str, float], *, resets: list[str] | None = None,
+) -> dict[str, float]:
+    """Omit decreases and optionally collect the names of counters that may have reset."""
+    deltas = {}
+    for key in sorted(before.keys() & after.keys()):
+        if not key.endswith("_total"):
+            continue
+        start, end = before[key], after[key]
+        if not (0 <= start < math.inf and 0 <= end < math.inf):
+            continue
+        if end < start:
+            if resets is not None:
+                resets.append(key)
+            continue
+        deltas[key] = round(end - start, 6)
+    return deltas
