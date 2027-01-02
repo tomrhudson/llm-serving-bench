@@ -301,6 +301,136 @@ regenerate the summary. Keep the two profiles separate and label the agent,
 budget and coverage. These small samples cannot reproduce full leaderboard
 scores or scores from a different harness.
 
+## OpenEvals local baseline
+
+The [Pi runner](scripts/run_openevals.py) measures three suites from the
+[OpenEvals v0.3 index](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard).
+Use a fresh run ID per model. Keep the pinned tasks and limits fixed across comparisons.
+
+| Suite | Local coverage | Scoring |
+|---|---:|---|
+| [DeepSWE](https://huggingface.co/datasets/datacurve/deep-swe) | 113/113 | Baseline and new tests must both pass. Apply the three [OpenEvals verifier fixes](https://github.com/NielsRogge/harbor-hf-jobs/blob/f7e4192b11cfd0c80c84a15644e75444cad32f91/harbor_hf/benchmarks/deep_swe.py) with offline wheels. |
+| [Terminal-Bench 2.1](https://github.com/harbor-framework/terminal-bench-2-1/tree/7131e4375048a0e408a8fb404b5f499d726b695b) | 37/88 scored tasks | Fixed offline CPU sample listed in the runner. Run the task's pytest tests in a fresh container with the submission filesystem and preinstalled dependencies. |
+| [AutomationBench](https://github.com/zapier/AutomationBench/tree/6d210543b7a046f0f451c828cd2dadef774276eb) | 300/300 | All assertions must pass. Use OpenEvals' sample `16f725b25a1b`, 50 simulated tasks per domain, up to 50 steps each. |
+
+Report local per-suite pass rates only. The selected terminal tasks, offline
+network policy, single attempt, fixed high effort, and local Pi driver differ
+from the board. No official index or leaderboard rank can be inferred. The
+driver uses Pi 1.10.0, a 262,144-token working context and at most 32,768
+generated tokens per request. Coding tasks get 2.5 times their agent time
+budget. The grader assesses the files remaining on timeout. Two workers
+run one coding task and one simulated automation at a time.
+
+### Fixed 50-task comparison
+
+Use [pilot v1](scripts/openevals-pilot-v1.json) for each model. The runner
+checks the ordered IDs against a pinned digest and the upstream task sets.
+It alternates Terminal-Bench and DeepSWE in one queue and rotates through
+the six AutomationBench domains in a second queue. Both run in parallel.
+Keep the same high reasoning request, 32,768-token output cap and time
+limits across models. Record any unsupported provider settings separately.
+
+| Suite | Selection | Agent limit per task | Grading or export allowance |
+|---|---|---:|---:|
+| DeepSWE | Two each from Go, JavaScript, Python, Rust and TypeScript | 45 min | 12 min |
+| Terminal-Bench 2.1 | Ten fixed offline tasks | 25 min | 5 min |
+| AutomationBench | Five per domain from the pinned sample | 27 min per Pi invocation | 28 min total per task including export |
+
+The coding budgets add up to 14 h 30 min and the automation budgets to
+14 h. Setup, container snapshots, cleanup and scheduling add overhead.
+A coding timeout grades the work left on disk. A missing verifier result
+or an incomplete automation export leaves the trial ungraded. Compare
+only matched, graded tasks and disclose incomplete coverage.
+
+Prepare the VM as below and copy the pilot JSON next to the runner. Cache
+the 20 amd64 images named by the selected task files before freezing.
+The initial check creates a private, exclusive `pilot-v1.lock.json` in the VM.
+Reuse that file and VM for each model. The comparison ID covers the ordered
+task IDs, input hashes, exact image IDs, Pi version, runner and budgets.
+A mismatch blocks the run. Keep the lock private with the trial evidence.
+
+```bash
+args=(--model "$MODEL" --base-url "$BASE_URL" --run-id "$RUN_ID" --pilot-day "$DAY")
+# First model only, after checking the direct endpoint and preloading images.
+python3 scripts/run_openevals.py "${args[@]}" --check --freeze-pilot
+# Each model, with a new run ID and its authorized day (YYYY-MM-DD).
+python3 scripts/run_openevals.py "${args[@]}" --check
+python3 scripts/run_openevals.py "${args[@]}"
+```
+
+The pilot admits inference from 07:00 until 22:30 America/New_York on the
+specified day. The runner terminates by 22:55. Schedule an independent
+service stop at 22:55 and kill the full process group for the overnight
+review window. Leave incomplete runs stopped. The pilot never changes
+model routing or starts another model automatically. Omitting
+`--pilot-day` selects the larger local baseline without these time limits.
+
+
+### Prepare and run
+
+Use a disposable, mount-free Linux VM with Docker, Bash, curl, Python 3.12+
+and venv. The task images require Linux amd64 support. On ARM Linux enable
+x86 execution inside the VM first. Allocate at least 16 GiB RAM and ample
+scratch space. Setup pulls large images over the course of the run. The
+runner removes task images that it pulled after each trial. Use a dedicated
+Docker daemon with no other workloads. Keep host shares, SSH agents, real
+API credentials and private data out of the VM.
+
+1. Accept DeepSWE access terms separately. On an authorized machine export
+   only `task.toml`, `instruction.md`, `environment/Dockerfile`, `tests/test.patch`
+   and `tests/test.sh` per task at revision
+   `6d6f134460c137e24c6bb7e1e69954116ea9dbb3`. Transfer those files into
+   `ds/tasks/<name>/` under a private VM work directory. Leave credentials
+   and reference solutions behind.
+2. Copy the two OpenEvals scripts into `scripts/` there. Run
+   `bash scripts/prepare_openevals.sh` once from that directory. This fetches
+   pinned sources, verifies the AutomationBench sample and stages graders.
+3. Set `MODEL`, `BASE_URL` (a direct, credential-free, single-model
+   OpenAI-compatible endpoint ending in `/v1`) and `RUN_ID` in the VM.
+   Validate without generating text, then start when the endpoint is available.
+
+```bash
+args=(--model "$MODEL" --base-url "$BASE_URL" --run-id "$RUN_ID")
+python3 scripts/run_openevals.py "${args[@]}" --check
+python3 scripts/run_openevals.py "${args[@]}"
+```
+
+For scheduled jobs, add `--not-before` with an offset-aware ISO 8601
+timestamp as a second guard. The runner checks the served model on every
+request. Sandbox networking is disabled. A local relay accepts chat
+completions for the selected model only. AutomationBench uses the upstream
+Pi adapter with simulated APIs and built-in tools disabled.
+
+Inspect `.bench-runs/<run-id>/summary.json` for graded counts, passes and
+infrastructure errors. A partial suite has no final percentage. A worker
+pauses after three consecutive infrastructure failures. To pause manually,
+create `STOP` in the run directory. Active trials finish first. Remove the
+marker before resuming with the same command. The lock prevents duplicate
+execution in that directory. Resuming skips graded tasks and retains prior
+attempts. Keep raw artifacts private. Review and sanitize results separately
+before publishing.
+
+
+### Import the fixed OpenEvals pilot
+
+After the run has closed, import its verified aggregates from the dedicated
+evaluation guest. Use the matching run ID for each date.
+
+```sh
+python3 scripts/import_openevals.py glm-20270101 --ssh-config "$GUEST_SSH_CONFIG"
+python3 scripts/generate_results_summary.py --check
+```
+
+The other IDs are `deepseek-20270102` and `tencent-20270103`. Use
+`--root PATH` for an offline copy containing the pilot lock and run directories.
+Use `--dry-run` to inspect aggregates or `--check` to verify a saved result.
+The importer checks the frozen input lock, model, task order and limits.
+It records only aggregate counts in the catalog's `openevals` section and
+refreshes [the results table](results/README.md). An existing result with
+different counts requires manual review. The site reads the same catalog
+on its next build. No serving benchmark, throughput score or safety badge
+is inferred from this pilot.
+
 ## Published baselines
 
 [Build the Spark Bench website](site/README.md) for a browsable catalog of the
